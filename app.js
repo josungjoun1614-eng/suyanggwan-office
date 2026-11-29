@@ -93,12 +93,16 @@ function drawWho() {
   if (sel) sel.onchange = async () => { SITE = sel.value; try { localStorage.setItem('ow-site', SITE); } catch {} await loadSettings(); toast(siteName(SITE) + '(으)로 바꿨습니다.'); route(); };
   $('#outBtn').onclick = async () => { $('#outBtn').disabled = true; await logAccess('로그아웃'); try { sessionStorage.removeItem('ow-seen'); } catch {} await sb.auth.signOut(); showLogin(); };
   const ac = document.querySelector('nav [data-r="access"]'); if (ac) ac.hidden = !isAdmin();
-  $('#pwBtn').onclick = () => openModal('비밀번호 변경', `<div class="form"><label class="f" for="np1">새 비밀번호 (6자 이상)<input id="np1" type="password" autocomplete="new-password"></label><label class="f" for="np2">새 비밀번호 확인<input id="np2" type="password" autocomplete="new-password"></label></div>`,
+  $('#pwBtn').onclick = () => pwModal(false);
+}
+function pwModal(forced) {
+  return openModal(forced ? '본인 비밀번호로 바꿔 주세요' : '비밀번호 변경', `${forced ? `<p>지금 비밀번호는 관리자가 정해 준 <b>임시 비밀번호</b>입니다. 다른 사람이 알 수 없도록 본인만 아는 비밀번호로 바꿔 주세요.</p><p class="note">바꾸기 전까지는 로그인할 때마다 이 안내가 나옵니다.</p>` : ''}<div class="form"><label class="f" for="np1">새 비밀번호 (6자 이상)<input id="np1" type="password" autocomplete="new-password"></label><label class="f" for="np2">새 비밀번호 확인<input id="np2" type="password" autocomplete="new-password"></label></div>`,
     [{ label: '변경', cls: 'pri', onClick: async m => {
       const a = m.querySelector('#np1').value, b = m.querySelector('#np2').value;
       if (a.length < 6) { toast('6자 이상으로 입력하세요.'); return false; } if (a !== b) { toast('두 비밀번호가 다릅니다.'); return false; }
-      const { error } = await sb.auth.updateUser({ password: a }); if (error) { toast('변경하지 못했습니다: ' + error.message); return false; } toast('비밀번호를 바꿨습니다.');
-    } }]);
+      const { error } = await sb.auth.updateUser({ password: a }); if (error) { toast(/different|same/i.test(error.message) ? '지금 비밀번호와 다른 비밀번호를 입력하세요.' : '변경하지 못했습니다: ' + error.message); return false; }
+      await sb.rpc('ow_pw_changed'); if (ME) ME.must_change_pw = false; toast('비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 쓰세요.');
+    } }, ...(forced ? [{ label: '나중에', cls: 'ghost', onClick: () => true }] : [])]);
 }
 
 /* ---------- 설정 ---------- */
@@ -1364,7 +1368,7 @@ routes.settings = async () => {
   M().innerHTML = `<div class="head"><h2>설정 <span class="note" style="font-size:16px">${esc(siteName(SITE))}</span></h2>${isHQ() ? '<p class="note">다른 수양관 설정은 오른쪽 위에서 수양관을 바꾼 뒤 고치세요.</p>' : ''}</div>
   ${admin ? `<section class="sec"><h3>팀원 계정 <span class="note">${isHQ() ? '6개 수양관 전체 · ' : esc(siteName(SITE)) + ' · '}${accounts.filter(a => a.active).length}명 사용 중</span></h3>
     <div class="scroll"><table class="stack acct"><thead><tr><th>이름</th><th>소속</th><th>아이디</th><th>권한</th><th>상태</th><th></th></tr></thead><tbody>
-    ${accounts.map(a => `<tr class="${a.active ? '' : 'off'}"><td><b>${esc(a.name)}</b>${a.id === ME.id ? ' <span class="note">(나)</span>' : ''}</td><td>${a.site_id ? esc(siteName(a.site_id)) : '<span class="pill acc">본부</span>'}</td><td>${esc(a.login_id)}</td><td>${a.role === '관리자' ? '<span class="pill acc">관리자</span>' : '직원'}</td><td>${a.active ? '사용 중' : '<span class="pill">사용 중지</span>'}</td>
+    ${accounts.map(a => `<tr class="${a.active ? '' : 'off'}"><td><b>${esc(a.name)}</b>${a.id === ME.id ? ' <span class="note">(나)</span>' : ''}</td><td>${a.site_id ? esc(siteName(a.site_id)) : '<span class="pill acc">본부</span>'}</td><td>${esc(a.login_id)}</td><td>${a.role === '관리자' ? '<span class="pill acc">관리자</span>' : '직원'}</td><td>${a.active ? '사용 중' : '<span class="pill">사용 중지</span>'}${a.active && a.must_change_pw ? ' <span class="pill bad" title="관리자가 정한 임시 비밀번호를 아직 바꾸지 않았습니다">임시 비밀번호</span>' : ''}</td>
       <td class="r"><button data-acc="${a.id}">관리</button></td></tr>`).join('')}</tbody></table></div>
     <button class="pri" id="accAdd" style="margin-top:10px">+ 팀원 계정 만들기</button>
     <p class="note">팀원은 아이디와 비밀번호로 로그인합니다. 비밀번호를 잊으면 여기서 새로 정해 주세요. 그만둔 사람은 <b>사용 중지</b>하면 로그인할 수 없고, 남긴 기록은 그대로 남습니다.</p></section>`
@@ -1394,7 +1398,8 @@ routes.settings = async () => {
     ...(isHQ() ? [{ k: 'site', label: '소속', type: 'select', options: SITE_OPTS, def: siteName(SITE) }] : [])], {},
     async v => { const siteId = isHQ() ? siteFromLabel(v.site) : SITE; delete v.site;
       await adminCall({ action: 'create', ...v, site_id: siteId, login_id: String(v.login_id).toLowerCase() }); if (siteId === SITE) await addStaff(v.name);
-      openModal('계정을 만들었습니다', `<p>아래 내용을 <b>${esc(v.name)}</b> 님에게 전해 주세요. 처음 로그인한 뒤 오른쪽 위 <b>비밀번호 변경</b>으로 바꾸게 하세요.</p><div class="kv"><div><span>아이디</span>${esc(String(v.login_id).toLowerCase())}</div><div><span>비밀번호</span>${esc(v.password)}</div></div>`); route(); });
+      const np = (await q(sb.from('ow_profiles').select('id').eq('login_id', String(v.login_id).toLowerCase()).limit(1)))[0]; if (np) await sb.rpc('ow_flag_pw_change', { uid: np.id });
+      openModal('계정을 만들었습니다', `<p>아래 내용을 <b>${esc(v.name)}</b> 님에게 전해 주세요. 처음 로그인하면 본인 비밀번호로 바꾸라는 안내가 나옵니다.</p><div class="kv"><div><span>아이디</span>${esc(String(v.login_id).toLowerCase())}</div><div><span>비밀번호</span>${esc(v.password)}</div></div>`); route(); });
   M().querySelectorAll('[data-acc]').forEach(b => b.onclick = () => {
     const a = accounts.find(x => x.id === b.dataset.acc);
     const m = openModal(`${a.name} (${a.login_id})`, `<div class="form"><label class="f" for="an">이름<input id="an" value="${esc(a.name)}"></label>
@@ -1402,7 +1407,7 @@ routes.settings = async () => {
       ${isHQ() ? `<label class="f" for="as">소속<select id="as">${SITE_OPTS.map(o => `<option${siteFromLabel(o) === a.site_id ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select></label>` : ''}</div>
       <div class="ctrls" style="margin-top:12px"><button id="aSave">이름·권한 저장</button><button id="aPw">비밀번호 새로 정하기</button>${a.id !== ME.id ? `<button id="aAct" class="${a.active ? 'danger' : ''}">${a.active ? '사용 중지' : '다시 사용'}</button>` : ''}</div>`);
     m.querySelector('#aSave').onclick = async () => { await adminCall({ action: 'update', user_id: a.id, name: m.querySelector('#an').value, role: m.querySelector('#ar').value, ...(isHQ() ? { site_id: siteFromLabel(m.querySelector('#as').value) } : {}) }); await addStaff(m.querySelector('#an').value.trim()); m.close(); done(); if (a.id === ME.id) { ME = await loadMe(); drawWho(); } route(); };
-    m.querySelector('#aPw').onclick = () => { m.close(); formModal(`${a.name} 비밀번호 새로 정하기`, [{ k: 'password', label: '새 비밀번호 (6자 이상)', req: 1 }], {}, async v => { await adminCall({ action: 'reset_password', user_id: a.id, password: v.password }); openModal('비밀번호를 바꿨습니다', `<p><b>${esc(a.name)}</b> 님에게 새 비밀번호 <b>${esc(v.password)}</b> 를 알려 주세요.</p>`); }); };
+    m.querySelector('#aPw').onclick = () => { m.close(); formModal(`${a.name} 비밀번호 새로 정하기`, [{ k: 'password', label: '새 비밀번호 (6자 이상)', req: 1 }], {}, async v => { await adminCall({ action: 'reset_password', user_id: a.id, password: v.password }); if (a.id !== ME.id) await sb.rpc('ow_flag_pw_change', { uid: a.id }); openModal('비밀번호를 바꿨습니다', `<p><b>${esc(a.name)}</b> 님에게 아래 임시 비밀번호를 알려 주세요. 로그인하면 본인 비밀번호로 바꾸라는 안내가 나옵니다.</p><div class="kv"><div><span>아이디</span>${esc(a.login_id)}</div><div><span>임시 비밀번호</span>${esc(v.password)}</div></div>`); route(); }); };
     const act = m.querySelector('#aAct');
     if (act) act.onclick = () => { m.close(); confirmBox(a.active ? `${a.name} 님 계정을 사용 중지할까요? 로그인할 수 없게 되고, 남긴 기록은 그대로 남습니다.` : `${a.name} 님 계정을 다시 사용하게 할까요?`, a.active ? '사용 중지' : '다시 사용', async () => { await adminCall({ action: 'update', user_id: a.id, active: !a.active }); done(); route(); }); };
   });
@@ -1428,6 +1433,7 @@ async function start() {
   drawWho();
   let seen = null; try { seen = sessionStorage.getItem('ow-seen'); sessionStorage.setItem('ow-seen', '1'); } catch {}
   if (JUST_LOGGED) { JUST_LOGGED = false; logAccess('로그인'); } else if (!seen) logAccess('접속');
+  if (ME.must_change_pw && !seen) setTimeout(() => pwModal(true), 400);
   try { await loadSettings(); } catch (e) { console.error(e); }
   route();
 }
