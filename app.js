@@ -1294,15 +1294,38 @@ routes['check-edit'] = async id => {
 };
 
 /* ================= 재고 ================= */
+/* 결재 끝난 구입 요청서·계획서 중 아직 재고에 들어오지 않은 품목 = 입고 예정 */
+async function plannedStock(site) {
+  const docs = (await q(sb.from('ow_plans').select('id,kind,date,title,items,approvals,plan_id,expense_id,site_id').eq('site_id', site).order('date', { ascending: false }).limit(300))).filter(planDone);
+  const byId = Object.fromEntries(docs.map(d => [d.id, d]));
+  const eids = [...new Set(docs.map(d => d.expense_id).filter(Boolean))];
+  const exps = eids.length ? await q(sb.from('ow_expenses').select('id,stock_applied_at,approvals').in('id', eids)) : [];
+  const ex = Object.fromEntries(exps.map(e => [e.id, e]));
+  const live = docs.filter(d => !(d.kind === '요청서' && d.plan_id && byId[d.plan_id]) && !(d.expense_id && ex[d.expense_id]?.stock_applied_at));
+  const map = {};
+  for (const d of live) for (const it of d.items || []) {
+    const name = (it.desc || '').trim(), qty = Number(it.qty) || 0; if (!name || qty <= 0) continue;
+    const spec = (it.spec || '').trim(), k = name + '|' + spec;
+    (map[k] ||= { name, spec, unit: it.unit || '개', qty: 0, docs: [] }); map[k].qty += qty; if (!map[k].docs.includes(d)) map[k].docs.push(d);
+  }
+  return { docs: live, items: map, ex };
+}
 routes.inventory = async () => {
-  const rows = await q(sb.from('ow_inventory').select('*').eq('site_id', SITE).order('name'));
+  const [rows, plan] = await Promise.all([q(sb.from('ow_inventory').select('*').eq('site_id', SITE).order('name')), plannedStock(SITE)]);
+  const keyOf = i => (i.name || '').trim() + '|' + (i.spec || '').trim();
+  const known = new Set(rows.map(keyOf));
+  const extra = Object.entries(plan.items).filter(([k]) => !known.has(k)).map(([k, v]) => ({ id: 'new:' + k, name: v.name, spec: v.spec, unit: v.unit, qty: 0, min_qty: 0, location: '', virtual: 1 }));
+  const pq = i => plan.items[keyOf(i)];
+  const docState = d => d.expense_id ? (plan.ex[d.expense_id] ? '결의서 결재 중' : '결의서 연결됨') : '결의서 작성 전';
   const F = [{ k: 'name', label: '품명', req: 1 }, { k: 'spec', label: '규격' }, { k: 'unit', label: '단위', def: '개' }, { k: 'min_qty', label: '최소 보유량 (이하면 부족 표시)', type: 'number', def: 0 }, { k: 'location', label: '보관 위치' }, { k: 'note', label: '메모', wide: 1 }];
   const low = i => Number(i.min_qty) > 0 && Number(i.qty) <= Number(i.min_qty);
   M().innerHTML = `<div class="head"><h2>자재 · 비품 재고</h2><div class="ctrls"><input id="sq" placeholder="품명 검색" aria-label="품명 검색"><button class="pri" id="add">+ 품목</button></div></div>
-  <div class="kpis"><div class="hot"><b class="num">${rows.length}</b><span>품목</span></div><div class="${rows.some(low) ? 'bad' : ''}"><b class="num">${rows.filter(low).length}</b><span>재고 부족</span></div></div>
-  ${rows.length ? `<div class="scroll"><table class="stack" id="inv"><thead><tr><th>품명</th><th>규격</th><th class="r">현재고</th><th class="r">최소</th><th>위치</th><th></th></tr></thead><tbody>
-  ${rows.map(i => `<tr class="${low(i) ? 'low' : ''}" data-name="${esc((i.name + ' ' + (i.spec || '')).toLowerCase())}"><td><button class="tt ghost" style="padding:0;min-height:0;color:inherit" data-ed="${i.id}"><b>${esc(i.name)}</b></button></td><td>${esc(i.spec)}</td><td class="r num">${esc(Number(i.qty))} ${esc(i.unit)}</td><td class="r">${esc(Number(i.min_qty))}</td><td>${esc(i.location)}</td>
-  <td class="r"><button data-mv="${i.id}" data-k="입고">입고</button> <button data-mv="${i.id}" data-k="출고">출고</button> <button class="ghost" data-hist="${i.id}">기록</button></td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">등록된 품목이 없습니다. <b>+ 품목</b>으로 추가하세요.</div>'}`;
+  <div class="kpis"><div class="hot"><b class="num">${rows.length}</b><span>품목</span></div><div class="${rows.some(low) ? 'bad' : ''}"><b class="num">${rows.filter(low).length}</b><span>재고 부족</span></div><div><b class="num">${Object.keys(plan.items).length}</b><span>입고 예정 품목</span></div><div><b class="num">${plan.docs.length}</b><span>입고 예정 서류</span></div></div>
+  <p class="note">구입 요청서·계획서 결재가 끝나면 품목이 <b>입고 예정</b>으로 올라오고, 연결된 <b>물품구입 지출결의서</b> 결재가 끝나면 실제 재고에 더해집니다.</p>
+  ${plan.docs.length ? `<section class="sec"><h3>입고 예정 서류 <span class="note">요청서·계획서 ${plan.docs.length}건</span></h3><ul class="list">${plan.docs.map(d => `<li><span><span class="pill ${d.kind === '요청서' ? 'acc' : 'ok'}">${esc(d.kind || '계획서')}</span> ${esc(d.date)} · <a href="#plan/${d.id}"><b>${esc(d.title)}</b></a> · 품목 ${(d.items || []).filter(i => (i.desc || '').trim() && Number(i.qty) > 0).length}개</span><span class="pill">${docState(d)}</span></li>`).join('')}</ul></section>` : ''}
+  ${rows.length + extra.length ? `<div class="scroll"><table class="stack" id="inv"><thead><tr><th>품명</th><th>규격</th><th class="r">현재고</th><th class="r">입고 예정</th><th class="r">최소</th><th>위치</th><th></th></tr></thead><tbody>
+  ${[...rows, ...extra].map(i => { const p = pq(i); return `<tr class="${low(i) ? 'low' : ''}${i.virtual ? ' plan' : ''}" data-name="${esc((i.name + ' ' + (i.spec || '')).toLowerCase())}"><td>${i.virtual ? `<b>${esc(i.name)}</b> <span class="pill acc">새 품목</span>` : `<button class="tt ghost" style="padding:0;min-height:0;color:inherit" data-ed="${i.id}"><b>${esc(i.name)}</b></button>`}</td><td>${esc(i.spec)}</td><td class="r num">${i.virtual ? '—' : `${esc(Number(i.qty))} ${esc(i.unit)}`}</td><td class="r num">${p ? `<span title="${esc(p.docs.map(d => d.kind + ' ' + d.title).join(', '))}"><b>+${esc(p.qty)}</b> ${esc(p.unit)}</span>` : ''}</td><td class="r">${i.virtual ? '' : esc(Number(i.min_qty))}</td><td>${esc(i.location)}</td>
+  <td class="r">${i.virtual ? '<span class="note">결의서 결재 때 자동 등록</span>' : `<button data-mv="${i.id}" data-k="입고">입고</button> <button data-mv="${i.id}" data-k="출고">출고</button> <button class="ghost" data-hist="${i.id}">기록</button>`}</td></tr>`; }).join('')}</tbody></table></div>` : '<div class="empty">등록된 품목이 없습니다. <b>+ 품목</b>으로 추가하거나, 구입 요청서·계획서를 작성하세요.</div>'}`;
   $('#sq').oninput = () => { const s = $('#sq').value.trim().toLowerCase(); M().querySelectorAll('#inv tbody tr').forEach(tr => tr.hidden = s && !tr.dataset.name.includes(s)); };
   $('#add').onclick = () => formModal('품목 추가', [...F, { k: 'qty', label: '현재 수량', type: 'number', def: 0 }], {}, async v => { v.qty = v.qty || 0; v.min_qty = v.min_qty || 0; await q(sb.from('ow_inventory').insert({ ...v, site_id: SITE })); route(); });
   M().querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { const i = rows.find(x => x.id === b.dataset.ed);

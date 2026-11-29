@@ -228,3 +228,4 @@ a.chain-s:hover{border-color:var(--acc)}
 nav a[hidden]{display:none!important}
 @media (min-width:700px){nav{flex-wrap:wrap;overflow-x:visible;row-gap:0}}
 @media (max-width:699px){nav{scrollbar-width:thin;mask-image:linear-gradient(90deg,#000 92%,transparent)}}
+tr.plan td{background:color-mix(in srgb,var(--acc) 6%,transparent)}
