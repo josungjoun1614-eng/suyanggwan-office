@@ -52,7 +52,9 @@ const device = () => { const u = navigator.userAgent; const k = /iPad|Tablet/i.t
   return `${k} · ${b}${matchMedia('(display-mode: standalone)').matches ? ' (앱)' : ''}`; };
 const logAccess = async ev => { try { await sb.rpc('ow_log_access', { ev, viewing: SITE, dev: device() }); } catch (e) { console.warn(e); } };
 let JUST_LOGGED = false;
-setInterval(() => { if (ME && document.visibilityState === 'visible') sb.rpc('ow_heartbeat', { viewing: SITE }).then(() => {}, () => {}); }, 4 * 60 * 1000);
+const beat = () => { if (ME && document.visibilityState === 'visible') sb.rpc('ow_heartbeat', { viewing: SITE }).then(() => {}, () => {}); };
+setInterval(beat, 4 * 60 * 1000);
+document.addEventListener('visibilitychange', beat);
 const siteName = id => (SITES.find(x => x.id === id) || {}).name || (id ? id : '본부');
 async function adminCall(body) {
   const { data, error } = await sb.functions.invoke('ow-admin', { body });
@@ -90,7 +92,7 @@ function drawWho() {
     : `<span class="pill">${esc(siteName(SITE))}</span>`;
   $('#who').innerHTML = `${sitePart}<span><b>${esc(ME.name)}</b> <span class="pill${isAdmin() ? ' acc' : ''}">${isHQ() ? '본부 ' : ''}${esc(ME.role)}</span></span><button class="ghost" id="pwBtn">비밀번호 변경</button><button id="outBtn">로그아웃</button>`;
   const sel = $('#siteSel');
-  if (sel) sel.onchange = async () => { SITE = sel.value; try { localStorage.setItem('ow-site', SITE); } catch {} await loadSettings(); toast(siteName(SITE) + '(으)로 바꿨습니다.'); route(); };
+  if (sel) sel.onchange = async () => { SITE = sel.value; try { localStorage.setItem('ow-site', SITE); } catch {} await loadSettings(); beat(); toast(siteName(SITE) + '(으)로 바꿨습니다.'); route(); };
   $('#outBtn').onclick = async () => { $('#outBtn').disabled = true; await logAccess('로그아웃'); try { sessionStorage.removeItem('ow-seen'); } catch {} await sb.auth.signOut(); showLogin(); };
   const ac = document.querySelector('nav [data-r="access"]'); if (ac) ac.hidden = !isAdmin();
   $('#pwBtn').onclick = () => pwModal(false);
@@ -676,23 +678,24 @@ routes.access = async () => {
     q(sb.from('ow_presence').select('*').order('last_seen', { ascending: false })),
     q(sb.from('ow_access_log').select('*').gte('at', since.toISOString()).order('at', { ascending: false }).limit(1000))]);
   const now = Date.now(), live = p => p.online && p.last_seen && now - new Date(p.last_seen) < 10 * 60 * 1000;
-  const siteOf = x => x.site_id || x.viewing_site;
+  const siteOf = x => x.site_id || x.viewing_site || null;  // 본부 계정은 지금 보고 있는 수양관에 표시
   const sites = isHQ() ? [...SITES.map(x => x.id), null] : [ME.site_id];
-  const card = id => { const ps = pres.filter(p => (id === null ? !p.site_id : p.site_id === id)); const on = ps.filter(live);
+  const since2 = t => { const d = lt(t); return d.slice(0, 10) === today() ? d.slice(11) : d.slice(5); };
+  const card = id => { const ps = pres.filter(p => siteOf(p) === id).sort((a, b) => live(b) - live(a)); const on = ps.filter(live);
     if (id === null && !ps.length) return '';
     return `<div class="acc-card"><div class="acc-h"><b>${esc(id === null ? '본부' : siteName(id))}</b><span class="pill ${on.length ? 'ok' : ''}">${on.length ? '접속 중 ' + on.length + '명' : '접속자 없음'}</span></div>
-      <ul>${ps.map(p => `<li><span class="dot ${live(p) ? 'on' : ''}" aria-hidden="true"></span><b>${esc(p.name || '')}</b> <small>${esc(p.login_id || '')}</small><span class="r">${live(p) ? `접속 중 · ${esc(lt(p.login_at).slice(11))}부터${!p.site_id && p.viewing_site ? ' · ' + esc(siteName(p.viewing_site)) + ' 보는 중' : ''}` : p.online ? `연결 끊김 · 마지막 ${esc(lt(p.last_seen))}` : `로그아웃 · ${esc(lt(p.last_seen))}`}</span></li>`).join('') || '<li class="note">기록이 없습니다.</li>'}</ul></div>`; };
-  const rows = logs.filter(l => (!ACC.site || (ACC.site === 'hq' ? !l.site_id : l.site_id === ACC.site)) && (!ACC.name || (l.name || '').includes(ACC.name) || (l.login_id || '').includes(ACC.name)));
+      <ul>${ps.map(p => `<li><span class="dot ${live(p) ? 'on' : ''}" aria-hidden="true"></span><b>${esc(p.name || '')}</b> <small>${esc(p.login_id || '')}</small><span class="r">${live(p) ? `접속 중 · ${esc(since2(p.login_at))}부터${!p.site_id ? ' · 본부 계정' : ''}` : p.online ? `연결 끊김 · 마지막 ${esc(lt(p.last_seen))}` : `로그아웃 · ${esc(lt(p.last_seen))}`}</span></li>`).join('') || '<li class="note">기록이 없습니다.</li>'}</ul></div>`; };
+  const rows = logs.filter(l => (!ACC.site || (ACC.site === 'hq' ? !l.site_id : siteOf(l) === ACC.site)) && (!ACC.name || (l.name || '').includes(ACC.name) || (l.login_id || '').includes(ACC.name)));
   const pillOf = e => `<span class="pill ${e === '로그인' ? 'ok' : e === '로그아웃' ? 'bad' : 'acc'}">${esc(e)}</span>`;
   M().innerHTML = `<div class="head"><h2>접속 기록</h2><div class="ctrls"><button class="ghost" id="accR">새로고침</button></div></div>
-  <section class="sec"><h3>지금 접속 상태 <span class="note">10분 안에 움직임이 있으면 접속 중으로 봅니다</span></h3><div class="acc-grid">${sites.map(card).join('')}</div></section>
+  <section class="sec"><h3>지금 접속 상태 <span class="note">10분 안에 움직임이 있으면 접속 중 · 본부 계정은 지금 보고 있는 수양관 칸에 나옵니다</span></h3><div class="acc-grid">${sites.map(card).join('')}</div></section>
   <section class="sec"><h3>로그인·로그아웃 기록</h3>
     <div class="ctrls" style="margin-bottom:12px">
       <select id="accD" aria-label="기간">${[[1, '오늘'], [7, '최근 7일'], [30, '최근 30일'], [90, '최근 90일']].map(([v, t]) => `<option value="${v}"${v === ACC.days ? ' selected' : ''}>${t}</option>`).join('')}</select>
-      ${isHQ() ? `<select id="accS" aria-label="수양관"><option value="">전체 수양관</option>${SITES.map(x => `<option value="${esc(x.id)}"${x.id === ACC.site ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="hq"${ACC.site === 'hq' ? ' selected' : ''}>본부</option></select>` : ''}
+      ${isHQ() ? `<select id="accS" aria-label="수양관"><option value="">전체 수양관</option>${SITES.map(x => `<option value="${esc(x.id)}"${x.id === ACC.site ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}<option value="hq"${ACC.site === 'hq' ? ' selected' : ''}>본부 계정만</option></select>` : ''}
       <input id="accN" placeholder="이름·아이디 검색" value="${esc(ACC.name)}" style="width:auto">
     </div>
-    ${rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>시간</th><th>수양관</th><th>이름</th><th>기록</th><th>기기</th></tr></thead><tbody>${rows.map(l => `<tr><td>${esc(lt(l.at))}</td><td>${esc(l.site_id ? siteName(l.site_id) : '본부' + (l.viewing_site ? ' (' + siteName(l.viewing_site) + ')' : ''))}</td><td><b>${esc(l.name || '')}</b> <small>${esc(l.login_id || '')}</small></td><td>${pillOf(l.event)}</td><td>${esc(l.device || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">이 기간에 기록이 없습니다.</div>'}
+    ${rows.length ? `<div class="scroll"><table class="stack"><thead><tr><th>시간</th><th>수양관</th><th>이름</th><th>기록</th><th>기기</th></tr></thead><tbody>${rows.map(l => `<tr><td>${esc(lt(l.at))}</td><td>${esc(siteOf(l) ? siteName(siteOf(l)) : '본부')}${!l.site_id ? ' <small class="note">본부 계정</small>' : ''}</td><td><b>${esc(l.name || '')}</b> <small>${esc(l.login_id || '')}</small></td><td>${pillOf(l.event)}</td><td>${esc(l.device || '')}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">이 기간에 기록이 없습니다.</div>'}
     <p class="note">로그인: 아이디·비밀번호로 들어옴 · 접속: 저장된 로그인으로 다시 열었음 · 로그아웃: 로그아웃 버튼을 누름. 창만 닫으면 10분 뒤 "연결 끊김"으로 바뀝니다.</p></section>`;
   $('#accR').onclick = () => route();
   $('#accD').onchange = e => { ACC.days = Number(e.target.value); route(); };
@@ -1432,7 +1435,7 @@ async function start() {
   else { let saved = null; try { saved = localStorage.getItem('ow-site'); } catch {} SITE = SITES.some(x => x.id === saved) ? saved : (SITES[0] || {}).id; }
   drawWho();
   let seen = null; try { seen = sessionStorage.getItem('ow-seen'); sessionStorage.setItem('ow-seen', '1'); } catch {}
-  if (JUST_LOGGED) { JUST_LOGGED = false; logAccess('로그인'); } else if (!seen) logAccess('접속');
+  if (JUST_LOGGED) { JUST_LOGGED = false; logAccess('로그인'); } else if (!seen) logAccess('접속'); else beat();
   if (ME.must_change_pw && !seen) setTimeout(() => pwModal(true), 400);
   try { await loadSettings(); } catch (e) { console.error(e); }
   route();
