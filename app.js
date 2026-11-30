@@ -268,6 +268,40 @@ function backupPanel(bk) {
   const pill = { ok: '<span class="pill ok">정상</span>', late: `<span class="pill bad">${Math.floor(bk.hours)}시간째 백업 없음</span>`, bad: '<span class="pill bad">확인 필요</span>' }[bk.state];
   return `<ul class="list"><li><span>최근 백업 <b>${esc(lt(l.at))}</b></span>${pill}</li><li><span>전체 자료 ${kb(l.bytes)} · 첨부 파일 ${l.files ?? '-'}개</span></li>${l.fail.length ? `<li class="note">오류: ${esc(l.fail.join(', '))}</li>` : ''}<li class="note">매일 02:00 · 저장 위치 sungrak_sg /수양관사무자동화/백업</li></ul>`;
 }
+/* 홈: 전 수양관 사용 상태 (본부 관리자) */
+async function sitesUse(a, b) {
+  await sb.rpc('ow_close_stale').then(() => {}, () => {});
+  const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  const [pres, acc, logs, exps, plans] = await Promise.all([
+    q(sb.from('ow_presence').select('*')),
+    q(sb.from('ow_access_log').select('user_id,site_id,viewing_site,event,at').gte('at', t0.toISOString())),
+    q(sb.from('ow_logs').select('site_id,approvals,date').gte('date', a).lt('date', b)),
+    q(sb.from('ow_expenses').select('site_id,approvals,total,date').gte('date', a).lt('date', b)),
+    q(sb.from('ow_plans').select('site_id,approvals,date').gte('date', a).lt('date', b))]);
+  const box = $('#sitesUse'); if (!box) return;
+  const now = Date.now(), live = p => p.online && p.last_seen && now - new Date(p.last_seen) < 10 * 60 * 1000;
+  const siteOf = x => x.site_id || x.viewing_site || null;
+  const notDone = x => !(x.approvals || {})[lastRole()];
+  const rows = SITES.map(st => {
+    const ps = pres.filter(p => siteOf(p) === st.id), on = ps.filter(live);
+    const today = new Set(acc.filter(l => siteOf(l) === st.id && l.event !== '연결 끊김').map(l => l.user_id));
+    const last = ps.map(p => p.last_seen).filter(Boolean).sort().at(-1);
+    const L = logs.filter(x => x.site_id === st.id), E = exps.filter(x => x.site_id === st.id), P = plans.filter(x => x.site_id === st.id);
+    const wait = [...L, ...E, ...P].filter(notDone).length;
+    const lastWrite = [...L, ...E, ...P].map(x => x.date).sort().at(-1);
+    return { st, on, today: today.size, last, nL: L.length, nE: E.length, sumE: E.reduce((s, e) => s + Number(e.total || 0), 0), wait, lastWrite };
+  });
+  const ago = t => { if (!t) return '—'; const m = Math.round((now - new Date(t)) / 60000); return m < 1 ? '방금' : m < 60 ? m + '분 전' : m < 1440 ? Math.round(m / 60) + '시간 전' : Math.round(m / 1440) + '일 전'; };
+  box.innerHTML = `<h3>전 수양관 사용 상태 <span class="note">${esc(mLabel(MONTH))} 작성 · 접속은 지금 기준</span> <a href="#access">접속 기록</a></h3>
+  <div class="scroll"><table class="stack su"><thead><tr><th>수양관</th><th>지금 접속</th><th class="r">오늘 접속</th><th>마지막 활동</th><th class="r">작업 일지</th><th class="r">지출결의서</th><th class="r">지출 합계(원)</th><th class="r">결재 대기</th></tr></thead><tbody>
+  ${rows.map(r => `<tr${r.st.id === SITE ? ' class="cur"' : ''}><td><button type="button" class="ghost su-go" data-go="${esc(r.st.id)}" title="이 수양관으로 바꾸기"><b>${esc(r.st.name)}</b></button>${r.st.id === SITE ? ' <span class="note">보는 중</span>' : ''}</td>
+    <td>${r.on.length ? `<span class="dot on" aria-hidden="true"></span> <b>${r.on.length}명</b> <small>${r.on.map(p => esc(p.name)).join(', ')}</small>` : '<span class="note">없음</span>'}</td>
+    <td class="r num">${r.today}명</td><td>${esc(ago(r.last))}</td><td class="r num">${r.nL}</td><td class="r num">${r.nE}</td><td class="r num">${won(r.sumE)}</td>
+    <td class="r">${r.wait ? `<span class="pill acc">${r.wait}건</span>` : '<span class="note">0</span>'}</td></tr>`).join('')}
+  </tbody></table></div>
+  <p class="note">지금 접속: 10분 안에 움직임이 있는 사람 · 오늘 접속: 오늘 들어온 사람 수 · 결재 대기: 이번 달 작업 일지·지출결의서·구입 요청·계획 중 결재가 덜 끝난 건 · 수양관 이름을 누르면 그 수양관으로 바뀝니다.</p>`;
+  box.querySelectorAll('[data-go]').forEach(btn => btn.onclick = () => { const sel = $('#siteSel'); if (!sel || sel.value === btn.dataset.go) return; sel.value = btn.dataset.go; sel.dispatchEvent(new Event('change')); });
+}
 routes.home = async () => {
   const [a, b] = mRange(MONTH);
   const [logs, exps, meals, tasks, inv, crs, docsSoon, bruns] = await Promise.all([
@@ -282,6 +316,7 @@ routes.home = async () => {
   ]);
   const bk = backupSummary(bruns);
   const soon = docsSoon;
+  if (isAdmin() && isHQ()) setTimeout(() => sitesUse(a, b).catch(e => { if (!e?.stale) console.warn(e); }), 0);
   const low = inv.filter(i => Number(i.qty) <= Number(i.min_qty) && Number(i.min_qty) > 0);
   const mealN = meals.reduce((s, m) => s + m.count, 0);
   const t0 = today(), over = tasks.filter(t => t.due && t.due < t0);
@@ -297,6 +332,7 @@ routes.home = async () => {
     <a href="#inventory" class="${low.length ? 'bad' : ''}"><b class="num">${low.length}</b><span>재고 부족</span></a>
     <a href="#docs" class="${soon.some(d => d.expires < today()) ? 'bad' : soon.length ? 'hot' : ''}"><b class="num">${soon.length}</b><span>서류 만료 임박·지남</span></a>
   </div>
+  ${isAdmin() && isHQ() ? `<section class="panel" id="sitesUse" style="margin:16px 0"><h3>전 수양관 사용 상태 <span class="note">${esc(mLabel(MONTH))} · 지금 기준</span> <a href="#access">접속 기록</a></h3><p class="note">불러오는 중…</p></section>` : ''}
   <div class="cols">
     <div class="panel"><h3>최근 작업 일지 <a href="#logs">전체 보기</a></h3><ul class="list">${logs.slice(0, 6).map(l => { const t = (l.tasks || []).find(x => x.text) || {}; return `<li><a href="#log/${l.id}">${esc(md(l.date))} ${esc(t.text || '(내용 없음)')}</a>${(l.approvals || {})[lastRole()] ? '<span class="pill ok">결재 완료</span>' : '<span class="pill">결재 대기</span>'}</li>`; }).join('') || '<li class="note">이번 달 일지가 없습니다.</li>'}</ul></div>
     <div class="panel"><h3>할 일 <a href="#tasks">전체 보기</a></h3><ul class="list">${tasks.slice(0, 6).map(t => `<li><span>${esc(t.title)}${t.assignee ? ` <span class="note">· ${esc(t.assignee)}</span>` : ''}</span><span class="due ${t.due && t.due < t0 ? 'over' : ''}">${t.due ? esc(md(t.due)) : ''}</span></li>`).join('') || '<li class="note">남은 할 일이 없습니다.</li>'}</ul></div>
