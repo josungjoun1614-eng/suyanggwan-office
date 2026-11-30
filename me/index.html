@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>개인 홈페이지</title>
+<meta name="description" content="소개, 하는 일, 만든 것, 연락처">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ff4a1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top"><span class="mark" id="mark"></span><b id="brandName"></b></a>
+    <nav aria-label="메뉴">
+      <a href="#about">소개</a>
+      <a href="#work">하는 일</a>
+      <a href="#projects">만든 것</a>
+      <a href="#contact">연락처</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow" id="role"></p>
+      <h1 id="name"></h1>
+      <p class="lead" id="tagline"></p>
+      <div class="cta">
+        <a class="btn pri" href="#projects">만든 것 보기</a>
+        <a class="btn" href="#contact">연락하기</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="wrap sec">
+    <div class="split">
+      <h2>소개</h2>
+      <div>
+        <p class="big" id="intro"></p>
+        <ul class="stats">
+          <li><b class="num" id="projCount">0</b><span>만든 웹사이트</span></li>
+          <li><b class="num">6</b><span>함께 쓰는 수양관</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="work" class="wrap sec">
+    <h2>하는 일</h2>
+    <ol class="steps" id="workList"></ol>
+  </section>
+
+  <section id="projects" class="wrap sec">
+    <h2>만든 것</h2>
+    <div class="grid" id="projList"></div>
+  </section>
+
+  <section id="contact" class="wrap sec">
+    <div class="contact">
+      <div>
+        <h2>연락처</h2>
+        <p class="note">궁금한 점이나 함께할 일이 있으면 연락 주세요.</p>
+      </div>
+      <dl id="contactInfo"></dl>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>© <span id="year"></span> <span id="footName"></span></span>
+    <a href="#top">맨 위로 ↑</a>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

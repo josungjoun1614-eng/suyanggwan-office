@@ -1,0 +1,81 @@
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#141414,#f3efe9);--mute:light-dark(#686868,#a9a29a);--line:light-dark(#e3e3df,#2f2824);--soft:light-dark(#f6f4f0,#1c1613);--acc:light-dark(#ff4a1c,#ff6a40)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{margin:0;line-height:1.15;letter-spacing:-.02em;text-wrap:balance}
+p{margin:0}
+.num{font-family:"Sofia Sans Condensed","Noto Sans KR",sans-serif;font-weight:800;font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(4vw,16px)}
+.note{color:var(--mute);font-size:15px}
+.todo{color:var(--mute);font-style:italic}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:700}
+.btn:hover{border-color:var(--ink)}
+.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.pri:hover{border-color:var(--acc);filter:brightness(1.05)}
+
+header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:16px;min-height:64px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
+.brand .logo{height:38px}
+.brand b{font-size:18px;border-left:1px solid var(--line);padding-left:10px}
+nav{display:flex;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+nav a{flex:none;padding:8px 12px;text-decoration:none;color:var(--mute);font-size:15px}
+nav a:hover{color:var(--ink)}
+@media(max-width:720px){.bar{flex-wrap:wrap;gap:0;padding-top:8px}.brand .logo{height:30px}nav{width:100%;margin:0 -12px}}
+
+.hero{padding:clamp(72px,14vw,160px) 0 clamp(56px,10vw,120px);background:radial-gradient(120% 80% at 100% 0,color-mix(in srgb,var(--acc) 14%,transparent),transparent 60%),var(--soft)}
+.eyebrow{font:800 14px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:.2em;color:var(--acc);margin-bottom:18px}
+.hero h1{font-size:clamp(40px,8vw,88px);font-weight:800}
+.lead{font-size:clamp(18px,2.4vw,24px);color:var(--mute);margin-top:14px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:32px}
+
+.sec{padding-block:clamp(56px,9vw,104px);border-bottom:1px solid var(--line)}
+.sec>h2,.split h2,.contact h2{font-size:clamp(28px,4vw,40px);font-weight:800;margin-bottom:28px}
+.split{display:grid;grid-template-columns:1fr 2fr;gap:24px}
+.big{font-size:clamp(19px,2.2vw,23px);line-height:1.7}
+.stats{display:flex;gap:40px;list-style:none;padding:0;margin:36px 0 0}
+.stats b{display:block;font-size:56px;line-height:1;color:var(--acc)}
+.stats span{color:var(--mute);font-size:14px}
+@media(max-width:720px){.split{grid-template-columns:1fr;gap:0}}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+@media(max-width:400px){.grid{grid-template-columns:1fr}}
+.card{position:relative;display:flex;flex-direction:column;gap:6px;padding:26px;border:1px solid var(--line);border-radius:16px;background:var(--bg);transition:border-color .15s,transform .15s}
+.card:hover{border-color:var(--ink);transform:translateY(-2px)}
+.idx{position:absolute;top:20px;right:22px;font-size:28px;color:var(--line)}
+.card h3{font-size:22px;font-weight:800}
+.region{color:var(--acc);font-weight:700;font-size:14px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 16px;font-size:15px}
+.card dt{color:var(--mute)}.card dd{margin:0}
+.map{margin-top:auto;font-size:14px;font-weight:700;text-decoration:none;color:var(--acc)}
+
+.steps{list-style:none;counter-reset:s;padding:0;margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:28px}
+.steps li{counter-increment:s;border-top:3px solid var(--ink);padding-top:16px}
+.steps li::before{content:counter(s,decimal-leading-zero);display:block;font:800 40px/1 "Sofia Sans Condensed",sans-serif;color:var(--acc);margin-bottom:10px}
+.steps b{font-size:19px}.steps p{color:var(--mute);margin-top:4px;font-size:15px}
+
+.notices{list-style:none;padding:0;margin:0}
+.notices li{display:grid;grid-template-columns:120px 1fr;gap:16px;padding:20px 0;border-top:1px solid var(--line)}
+.notices time{color:var(--mute);font-size:18px}
+.notices p{color:var(--mute);font-size:15px;margin-top:2px}
+@media(max-width:560px){.notices li{grid-template-columns:1fr;gap:4px}}
+
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}
+.contact h2{margin-bottom:8px}
+.contact dl{display:grid;grid-template-columns:auto 1fr;gap:12px 24px;margin:0;font-size:20px}
+.contact dt{color:var(--mute);font-size:15px;padding-top:4px}.contact dd{margin:0;font-weight:700}
+@media(max-width:720px){.contact{grid-template-columns:1fr}}
+
+.foot{padding:28px 0 40px;color:var(--mute);font-size:14px}
+.foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+.foot a{text-decoration:none}.foot a:hover{color:var(--ink)}
+
+/* 개인 홈페이지 */
+.brand .mark{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:var(--acc);color:#fff;font-weight:800;font-size:18px}
+.brand b{border-left:0;padding-left:0}
+a.card{text-decoration:none;color:inherit}
+.card .desc{color:var(--mute);font-size:15px;margin:8px 0 18px}
+.contact dd a{word-break:break-all}
