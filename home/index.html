@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>성락교회 수양관</title>
+<meta name="description" content="성락교회 수양관 6곳의 위치, 연락처, 이용 안내">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="../icons/favicon-64.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ff4a1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="#top"><img class="logo" src="../icons/logo.svg" alt="성락교회"><b>수양관</b></a>
+    <nav aria-label="메뉴">
+      <a href="#about">소개</a>
+      <a href="#places">수양관 안내</a>
+      <a href="#guide">이용 안내</a>
+      <a href="#notice">공지</a>
+      <a href="#contact">문의</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">SUNGRAK RETREAT CENTERS</p>
+      <h1 id="name"></h1>
+      <p class="lead" id="tagline"></p>
+      <div class="cta">
+        <a class="btn pri" href="#places">수양관 찾기</a>
+        <a class="btn" href="#guide">이용 방법</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="about" class="wrap sec">
+    <div class="split">
+      <h2>소개</h2>
+      <div>
+        <p class="big" id="intro"></p>
+        <ul class="stats">
+          <li><b class="num" id="count">6</b><span>전국 수양관</span></li>
+          <li><b class="num">365</b><span>연중 운영</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="places" class="wrap sec">
+    <h2>수양관 안내</h2>
+    <div class="grid" id="placeList"></div>
+  </section>
+
+  <section id="guide" class="wrap sec">
+    <h2>이용 안내</h2>
+    <ol class="steps" id="steps"></ol>
+  </section>
+
+  <section id="notice" class="wrap sec">
+    <h2>공지사항</h2>
+    <ul class="notices" id="notices"></ul>
+  </section>
+
+  <section id="contact" class="wrap sec">
+    <div class="contact">
+      <div>
+        <h2>문의</h2>
+        <p class="note">이용 문의는 각 수양관으로 연락하시면 가장 빠릅니다.</p>
+      </div>
+      <dl id="contactInfo"></dl>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <span>© <span id="year"></span> <span id="footName"></span></span>
+    <a id="officeLink" href="#">직원 사무 시스템 →</a>
+  </div>
+</footer>
+
+<script src="site.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
