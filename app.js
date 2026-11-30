@@ -27,7 +27,11 @@ const fileUrl = p => sb.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
 function toast(t) { const e = $('#toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 2800); }
-async function q(p) { const { data, error } = await p; if (error) { toast('오류: ' + error.message); throw error; } return data; }
+/* 화면을 빨리 옮길 때 이전 화면의 늦은 응답이 새 화면을 덮어쓰지 않게 */
+let NAV_SEQ = 0;
+const STALE = Object.assign(new Error('stale'), { stale: true });
+addEventListener('unhandledrejection', e => { if (e.reason?.stale) e.preventDefault(); });
+async function q(p) { const seq = NAV_SEQ; const { data, error } = await p; if (seq !== NAV_SEQ) throw STALE; if (error) { toast('오류: ' + error.message); throw error; } return data; }
 
 function korMoney(n) {
   n = Math.round(Number(n) || 0); if (!n) return '영';
@@ -238,9 +242,10 @@ async function route() {
   const key = routes[name] ? (NAV[name] || name) : 'home';
   document.querySelectorAll('nav a').forEach(a => a.classList.toggle('on', a.dataset.r === key));
   document.querySelector('nav a.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  const seq = ++NAV_SEQ;
   refreshBadge();
   try { await fn(arg); }
-  catch (e) { console.error(e); M().innerHTML = `<div class="empty">불러오지 못했습니다. 인터넷 연결과 config.js 설정을 확인하세요.<br><small>${esc(e.message || e)}</small></div>`; }
+  catch (e) { if (e?.stale || seq !== NAV_SEQ) return; console.error(e); M().innerHTML = `<div class="empty">불러오지 못했습니다. 인터넷 연결과 config.js 설정을 확인하세요.<br><small>${esc(e.message || e)}</small></div>`; }
   scrollTo(0, 0);
 }
 addEventListener('hashchange', route);
