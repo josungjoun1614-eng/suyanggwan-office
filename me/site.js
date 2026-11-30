@@ -32,6 +32,6 @@ window.SITE = {
 
   // 연락처 (비워 두면 표시되지 않음)
   email: "joun1614@naver.com",
-  phone: "",
+  phone: "010-8642-8553",
   github: "https://github.com/josungjoun1614-eng"
 };
