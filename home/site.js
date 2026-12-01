@@ -4,7 +4,7 @@ window.SITE = {
   name: "성락교회 수양관",
   tagline: "쉼과 기도, 말씀이 머무는 곳",
   intro:
-    "성락교회 수양관은 전국 여섯 곳에서 수련회·기도회·교육·가족 모임을 위한 숙소와 예배 공간을 운영합니다. " +
+    "성락교회 수양관은 전국 일곱 곳에서 수련회·기도회·교육·가족 모임을 위한 숙소와 예배 공간을 운영합니다. " +
     "자연 속에서 조용히 머물며 말씀과 기도에 집중할 수 있도록 섬깁니다.",
   phone: "",            // 대표 전화 예: "02-000-0000"
   email: "",            // 대표 이메일
@@ -16,7 +16,8 @@ window.SITE = {
     { name: "몽산포수양관", region: "충남 태안", address: "", phone: "", note: "" },
     { name: "덕정수양관",   region: "경기 양주", address: "", phone: "", note: "" },
     { name: "충주수양관",   region: "충북 충주", address: "", phone: "", note: "" },
-    { name: "청풍기도원",   region: "충북 제천", address: "", phone: "", note: "" }
+    { name: "청풍기도원",   region: "충북 제천", address: "", phone: "", note: "" },
+    { name: "한라수양관",   region: "", address: "", phone: "", note: "" }
   ],
 
   // 이용 절차
