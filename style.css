@@ -233,3 +233,6 @@ table.su tr.cur td{background:color-mix(in srgb,var(--acc) 7%,transparent)}
 .su-go{padding:0;min-height:0;color:inherit;text-align:left}
 #sitesUse h3 a{margin-left:auto}
 .logbox{white-space:pre-wrap;font-size:13px;background:var(--bg2,#f6f4f2);padding:10px 12px;border-radius:8px;max-height:320px;overflow:auto}
+.brand .logo-link{display:block;border-radius:6px}
+.brand .logo-link:hover .logo{opacity:.8}
+.brand a.sub{color:inherit;text-decoration:none}
