@@ -28,6 +28,47 @@
       '<span class="map">사이트 열기 ↗</span></a>';
   }).join("");
 
+  var byDate = function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); };
+  var ytId = function (s) {
+    if (!s) return "";
+    var m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(s);
+    return m ? m[1] : (/^[\w-]{11}$/.test(s) ? s : "");
+  };
+  var vids = (S.videos || []).slice().sort(byDate);
+  var vcats = [];
+  vids.forEach(function (v) { if (v.cat && vcats.indexOf(v.cat) < 0) vcats.push(v.cat); });
+  var drawVids = function (cat) {
+    var list = vids.filter(function (v) { return !cat || v.cat === cat; });
+    $("vidList").innerHTML = list.length ? list.map(function (v, i) {
+      var id = ytId(v.youtube), media;
+      if (id) media = '<button type="button" class="vplay" data-yt="' + id + '" aria-label="' + esc(v.title) + ' 재생">' +
+        '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy"><span class="vbtn" aria-hidden="true"></span></button>';
+      else if (v.file) media = '<video controls preload="metadata" playsinline src="' + esc(v.file) + '"' + (v.poster ? ' poster="' + esc(v.poster) + '"' : "") + "></video>";
+      else media = '<div class="vnone">' + todo("영상 준비 중") + "</div>";
+      return '<article class="vcard"><div class="vmedia">' + media + "</div><div class=\"vbody\">" +
+        (v.cat || v.date ? '<p class="region">' + esc([v.cat, v.date].filter(Boolean).join(" · ")) + "</p>" : "") +
+        "<h3>" + esc(v.title) + "</h3>" + (v.desc ? '<p class="desc">' + esc(v.desc) + "</p>" : "") + "</div></article>";
+    }).join("") : '<p class="empty">' + todo("홍보 영상이 준비되면 이곳에서 볼 수 있습니다.") + "</p>";
+  };
+  $("vidCats").innerHTML = vcats.length > 1 ? ['<button type="button" aria-pressed="true" data-cat="">전체</button>'].concat(vcats.map(function (c) {
+    return '<button type="button" aria-pressed="false" data-cat="' + esc(c) + '">' + esc(c) + "</button>";
+  })).join("") : "";
+  $("vidCats").addEventListener("click", function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    [].forEach.call(this.children, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    drawVids(b.getAttribute("data-cat"));
+  });
+  $("vidList").addEventListener("click", function (e) {
+    var b = e.target.closest(".vplay"); if (!b) return;
+    var f = document.createElement("iframe");
+    f.src = "https://www.youtube-nocookie.com/embed/" + b.getAttribute("data-yt") + "?autoplay=1&rel=0";
+    f.title = b.getAttribute("aria-label");
+    f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+    f.allowFullscreen = true;
+    b.replaceWith(f);
+  });
+  drawVids("");
+
   var lib = (S.library || []).slice().sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
   var cats = [];
   lib.forEach(function (d) { if (d.cat && cats.indexOf(d.cat) < 0) cats.push(d.cat); });

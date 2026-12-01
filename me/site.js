@@ -31,6 +31,11 @@ window.SITE = {
     }
   ],
 
+  // 홍보 영상 — 유튜브 주소를 넣는 것을 권장합니다(큰 영상 파일은 저장소에 올리기 어렵습니다).
+  // { title: "제목", cat: "분류", date: "2026-12-01", desc: "설명", youtube: "https://youtu.be/영상ID" }
+  // 작은 영상 파일은 me/videos/ 폴더에 넣고 file: "videos/파일이름.mp4" 로 적어도 됩니다.
+  videos: [],
+
   // 자료실 — 파일은 me/files/ 폴더에 넣고 아래에 한 줄씩 적습니다.
   // { title: "제목", cat: "분류", date: "2026-12-01", desc: "설명", file: "files/파일이름.pdf" }
   // 파일 대신 인터넷 주소를 넣어도 됩니다: url: "https://..."
