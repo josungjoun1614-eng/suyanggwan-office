@@ -56,12 +56,16 @@
         <label class="only-file">인터넷 주소 (파일 대신)<input id="purl" inputmode="url" placeholder="https://..."></label>
         <p class="or">또는</p>
         <label>파일 올리기 <span class="note" id="fileHint">mp4 · 50MB까지</span><input id="pfile" type="file"></label>
+        <p class="note" id="curFile"></p>
       </fieldset>
 
       <p class="warn">여기 올린 글과 파일은 홈페이지에서 누구나 보고 내려받을 수 있습니다.</p>
       <p class="err" id="perr" role="alert"></p>
       <div class="prog" id="prog" hidden><span></span></div>
-      <button class="btn pri" type="submit" id="psave">올리기</button>
+      <div class="btns">
+        <button class="btn pri" type="submit" id="psave">올리기</button>
+        <button class="btn" type="button" id="pcancel" hidden>편집 취소</button>
+      </div>
     </form>
 
     <h2 class="listh">올린 글 <span class="note" id="cnt"></span></h2>
