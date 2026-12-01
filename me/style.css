@@ -79,3 +79,22 @@ nav a:hover{color:var(--ink)}
 a.card{text-decoration:none;color:inherit}
 .card .desc{color:var(--mute);font-size:15px;margin:8px 0 18px}
 .contact dd a{word-break:break-all}
+
+/* 자료실 */
+.libhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px 24px;margin-bottom:28px}
+.libhead h2{margin-bottom:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mute);font:inherit;font-size:15px;cursor:pointer}
+.chips button:hover{color:var(--ink);border-color:var(--ink)}
+.chips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.lib{list-style:none;padding:0;margin:0;border-bottom:1px solid var(--line)}
+.lib li{display:grid;grid-template-columns:120px 1fr auto;gap:8px 24px;align-items:center;padding:22px 0;border-top:1px solid var(--line)}
+.lib time{color:var(--mute);font-size:18px}
+.lib b{display:block;font-size:19px}
+.lib .region{display:block;margin-bottom:2px}
+.lib p{color:var(--mute);font-size:15px;margin-top:2px}
+.lib li.empty{display:block;color:var(--mute)}
+.dl{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
+.dl:hover{border-color:var(--acc);color:var(--acc)}
+.dl .tag{font:800 12px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:.08em;color:var(--acc)}
+@media(max-width:560px){.lib li{grid-template-columns:1fr;gap:6px}.dl{justify-self:start;margin-top:6px}}
