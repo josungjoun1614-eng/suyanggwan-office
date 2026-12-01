@@ -254,7 +254,7 @@ addEventListener('hashchange', route);
 /* ---------- 나스 백업 보고 ---------- */
 function backupSummary(runs) {
   const days = {};
-  (runs || []).forEach(r => { const d = lt(r.at).slice(0, 10); const x = days[d] ||= { day: d, at: r.at, bytes: null, files: null, fail: [], nas: null }; if (r.part === 'nas') { if (!x.nas || r.at > x.nas.at) x.nas = r; if (r.status !== '성공') x.fail.push('나스: ' + (r.note || '저장 실패')); return; } if (r.at > x.at) x.at = r.at; if (r.status !== '성공') x.fail.push(r.note || r.part); else if (r.part === 'data') x.bytes = r.bytes; else if (r.part === 'files') x.files = r.files; });
+  (runs || []).forEach(r => { const d = lt(r.at).slice(0, 10); const x = days[d] ||= { day: d, at: r.at, bytes: null, files: null, fail: [], nas: null }; if (r.part === 'nas') { if (!x.nas || r.at > x.nas.at) x.nas = r; if (r.status !== '성공') x.fail.push('나스: ' + (r.note || '저장 실패')); return; } if (r.at > x.at) x.at = r.at; if (r.status !== '성공') x.fail.push(r.note || r.part); else if (r.part === 'data') { if (x.bytes === null || r.at >= x.dataAt) { x.bytes = r.bytes; x.dataAt = r.at; } } else if (r.part === 'files') { if (x.files === null || r.at >= x.filesAt) { x.files = r.files; x.filesAt = r.at; } } });
   const list = Object.values(days).sort((a, b) => b.day.localeCompare(a.day));
   const last = list[0] || null;
   const hours = last ? (Date.now() - new Date(last.at)) / 36e5 : null;
