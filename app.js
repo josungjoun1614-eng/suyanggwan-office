@@ -1404,6 +1404,70 @@ routes.contacts = async () => {
       [{ label: '삭제', cls: 'ghost danger', onClick: () => { confirmBox(`${c.name} 연락처를 삭제할까요?`, '삭제', async () => { await q(sb.from('ow_contacts').delete().eq('id', c.id)); route(); }); } }]); });
 };
 
+/* ================= CCTV (직원용 감시 안내) ================= */
+// 녹화기(XMEye 계열)는 클라우드(CloudID)로 연결돼 있어 웹에서 영상을 직접 가져올 수 없다.
+// 그래서 여기서는 수양관별 녹화기 정보·담당자와 보는 방법만 정리한다. 비밀번호·CloudID는 저장하지 않는다.
+const PW_OPTS = ['바꿈 (안전)', '바꿔야 함', '모름'];
+const CCTV_F = [
+  { k: 'name', label: '녹화기 이름 (VMS·앱에 보이는 이름)', req: 1 },
+  { k: 'cams', label: '카메라 수', type: 'number' },
+  { k: 'pw', label: '녹화기 비밀번호 상태', type: 'select', options: PW_OPTS, def: '모름' },
+  { k: 'manager', label: '담당자', list: 'staffList' },
+  { k: 'phone', label: '담당자 연락처', type: 'tel' },
+  { k: 'checked', label: '마지막 확인일', type: 'date' },
+  { k: 'place', label: '카메라 위치 (예: 정문, 주차장, 식당)', type: 'textarea', wide: 1 },
+  { k: 'note', label: '메모 (고장·교체 이력 등)', type: 'textarea', wide: 1 }
+];
+const pwPill = v => `<b class="pill${v === PW_OPTS[0] ? ' ok' : v === PW_OPTS[1] ? ' bad' : ''}" style="font-weight:700">${!v ? '미등록' : v === PW_OPTS[0] ? '안전' : v === PW_OPTS[1] ? '바꿔야 함' : '모름'}</b>`;
+routes.cctv = async () => {
+  await loadSettings();
+  const c = S.cctv || null, admin = isAdmin();
+  let all = [];
+  if (isHQ()) { const rows = await q(sb.from('ow_settings').select('site_id,value').eq('key', 'cctv')); all = SITES.map(st => ({ st, v: (rows.find(r => r.site_id === st.id) || {}).value || null })); }
+  const tel = p => p ? `<a href="tel:${esc(p.replace(/[^0-9+]/g, ''))}">${esc(p)}</a>` : '—';
+  M().innerHTML = `<div class="head"><h2>CCTV</h2><div class="ctrls">${admin ? `<button class="pri" id="cEd">${c ? '녹화기 정보 수정' : '+ 녹화기 등록'}</button>` : ''}</div></div>
+  ${isHQ() ? `<section class="panel" style="margin-bottom:16px"><h3>전 수양관 녹화기 <span class="note">수양관을 바꾸려면 위쪽 수양관 선택을 쓰세요</span></h3>
+    <div class="scroll"><table class="stack"><thead><tr><th>수양관</th><th>녹화기</th><th>카메라</th><th>비밀번호</th><th>담당자</th><th>연락처</th><th>확인일</th></tr></thead><tbody>
+    ${all.map(({ st, v }) => `<tr${st.id === SITE ? ' class="on"' : ''}><td data-l="수양관"><b>${esc(st.name)}</b></td><td data-l="녹화기">${v ? esc(v.name) : '<span class="note">미등록</span>'}</td><td data-l="카메라">${v?.cams ?? '—'}</td><td data-l="비밀번호">${v ? pwPill(v.pw) : '—'}</td><td data-l="담당자">${esc(v?.manager || '—')}</td><td data-l="연락처">${tel(v?.phone)}</td><td data-l="확인일">${esc(v?.checked || '—')}</td></tr>`).join('')}
+    </tbody></table></div></section>` : ''}
+  <section class="panel" style="margin-bottom:16px"><h3>${esc(siteName(SITE))} 녹화기</h3>
+    ${c ? `<div class="kv"><div><span>녹화기 이름</span>${esc(c.name)}</div><div><span>카메라 수</span>${c.cams ?? '—'}</div><div><span>비밀번호</span>${pwPill(c.pw)}</div><div><span>담당자</span>${esc(c.manager || '—')}</div><div><span>연락처</span>${tel(c.phone)}</div><div><span>마지막 확인</span>${esc(c.checked || '—')}</div></div>
+      ${c.place ? `<p style="margin-top:12px;white-space:pre-line"><b>카메라 위치</b><br>${esc(c.place)}</p>` : ''}${c.note ? `<p style="margin-top:12px;white-space:pre-line"><b>메모</b><br>${esc(c.note)}</p>` : ''}
+      ${c.pw === PW_OPTS[1] ? `<p class="note" style="margin-top:12px;color:var(--bad)">⚠ 이 녹화기는 비밀번호가 약하거나 처음 설정 그대로입니다. 녹화기는 인터넷(클라우드)으로 연결돼 있어 누구나 접속을 시도할 수 있으니 관리자가 바로 바꿔 주세요. (VMS > Device Manager > 해당 녹화기 ✏️)</p>` : ''}`
+      : `<div class="empty">아직 등록된 녹화기 정보가 없습니다.${admin ? ' 오른쪽 위 "+ 녹화기 등록"을 누르세요.' : ' 관리자에게 등록을 요청하세요.'}</div>`}
+  </section>
+  <section class="panel" style="margin-bottom:16px"><h3>휴대폰으로 보기</h3>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>휴대폰에 <b>XMEye</b> 앱을 설치합니다. (Play 스토어·App Store에서 "XMEye" 검색)</li>
+      <li>앱에서 내 계정을 만들고 로그인합니다.</li>
+      <li>관리자에게 <b>"녹화기 공유"</b>를 요청합니다. 관리자가 앱의 공유 기능으로 보내 주면 내 앱에 녹화기가 나타납니다.</li>
+      <li>녹화기를 누르면 실시간 화면, 녹화 다시보기를 볼 수 있습니다.</li>
+    </ol>
+    <p class="note" style="margin-top:8px">녹화기 비밀번호를 직원끼리 주고받지 말고, 꼭 공유 기능을 쓰세요. 그만둔 직원은 관리자가 공유를 끊으면 바로 못 봅니다.</p>
+  </section>
+  <section class="panel" style="margin-bottom:16px"><h3>사무실 PC로 보기</h3>
+    <p>사무실 PC에 설치된 <b>VMS</b> 프로그램을 열고 로그인 → 위쪽 <b>Monitor</b>에서 녹화기를 두 번 누르면 화면이 나옵니다.
+    녹화 다시보기는 VMS의 재생(Playback) 메뉴에서 날짜·카메라를 골라 봅니다.</p>
+  </section>
+  <section class="panel" style="margin-bottom:16px"><h3>화면이 안 나올 때</h3>
+    <ul style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>VMS·앱에서 녹화기가 <b>오프라인</b>이면: 수양관의 녹화기 전원과 인터넷 공유기(모뎀) 전원을 확인합니다. 껐다 켜면 2~3분 뒤 다시 연결됩니다.</li>
+      <li>카메라 한 대만 안 나오면: 그 카메라의 전원·선을 확인하고 담당자에게 알립니다.</li>
+      <li>녹화가 안 되면(다시보기에 영상이 없으면): 녹화기 하드디스크 문제일 수 있으니 바로 관리자에게 알립니다.</li>
+    </ul>
+  </section>
+  <section class="panel"><h3>꼭 지켜 주세요</h3>
+    <ul style="margin:0;padding-left:20px;display:grid;gap:6px">
+      <li>CCTV 영상은 개인정보입니다. 화면을 찍어 외부(단톡방·SNS)에 올리지 마세요.</li>
+      <li>영상을 다른 사람에게 보여 주거나 내보내야 하면(사고·분실 등) 먼저 관리자 승인을 받습니다.</li>
+      <li>녹화기 비밀번호는 관리자만 알고, 이곳(사무 자동화)에도 적지 않습니다.</li>
+    </ul>
+  </section>`;
+  const ed = $('#cEd'); if (ed) ed.onclick = () => formModal(c ? '녹화기 정보 수정' : '녹화기 등록', CCTV_F, c || { name: siteName(SITE), checked: today() },
+    async v => { await saveSetting('cctv', v); route(); },
+    c ? [{ label: '삭제', cls: 'ghost danger', onClick: () => { confirmBox(`${siteName(SITE)} 녹화기 정보를 지울까요?`, '삭제', async () => { await q(sb.from('ow_settings').delete().eq('site_id', SITE).eq('key', 'cctv')); route(); }); } }] : []);
+};
+
 /* ================= 설정 ================= */
 routes.settings = async () => {
   await loadSettings();
