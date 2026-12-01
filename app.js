@@ -1477,7 +1477,7 @@ routes.settings = async () => {
   const admin = isAdmin();
   const accounts = admin ? (await q(sb.from('ow_profiles').select('*').order('created_at'))).filter(a => isHQ() ? true : a.site_id === SITE) : [];
   M().innerHTML = `<div class="head"><h2>설정 <span class="note" style="font-size:16px">${esc(siteName(SITE))}</span></h2>${isHQ() ? '<p class="note">다른 수양관 설정은 오른쪽 위에서 수양관을 바꾼 뒤 고치세요.</p>' : ''}</div>
-  ${admin ? `<section class="sec"><h3>팀원 계정 <span class="note">${isHQ() ? '6개 수양관 전체 · ' : esc(siteName(SITE)) + ' · '}${accounts.filter(a => a.active).length}명 사용 중</span></h3>
+  ${admin ? `<section class="sec"><h3>팀원 계정 <span class="note">${isHQ() ? `${SITES.length}개 수양관 전체 · ` : esc(siteName(SITE)) + ' · '}${accounts.filter(a => a.active).length}명 사용 중</span></h3>
     <div class="scroll"><table class="stack acct"><thead><tr><th>이름</th><th>소속</th><th>아이디</th><th>권한</th><th>상태</th><th></th></tr></thead><tbody>
     ${accounts.map(a => `<tr class="${a.active ? '' : 'off'}"><td><b>${esc(a.name)}</b>${a.id === ME.id ? ' <span class="note">(나)</span>' : ''}</td><td>${a.site_id ? esc(siteName(a.site_id)) : '<span class="pill acc">본부</span>'}</td><td>${esc(a.login_id)}</td><td>${a.role === '관리자' ? '<span class="pill acc">관리자</span>' : '직원'}</td><td>${a.active ? '사용 중' : '<span class="pill">사용 중지</span>'}${a.active && a.must_change_pw ? ' <span class="pill bad" title="관리자가 정한 임시 비밀번호를 아직 바꾸지 않았습니다">임시 비밀번호</span>' : ''}</td>
       <td class="r"><button data-acc="${a.id}">관리</button></td></tr>`).join('')}</tbody></table></div>
@@ -1496,7 +1496,7 @@ routes.settings = async () => {
   if (!admin) { M().querySelectorAll('section.sec input, section.sec textarea, section.sec button').forEach(el => el.disabled = true); return; }
   const done = () => toast('저장했습니다.');
   const ROLE_OPTS = ['직원', '관리자'];
-  const SITE_OPTS = ['본부 (6곳 모두)', ...SITES.map(x => x.name)];
+  const SITE_OPTS = [`본부 (${SITES.length}곳 모두)`, ...SITES.map(x => x.name)];
   const siteFromLabel = l => l.startsWith('본부') ? null : (SITES.find(x => x.name === l) || {}).id;
   const addStaff = async name => { if (name && !(S.staff || []).includes(name)) await saveSetting('staff', [...(S.staff || []), name]); };
   if ($('#bkSec')) q(sb.from('ow_backup_runs').select('*').order('at', { ascending: false }).limit(200)).then(runs => {
