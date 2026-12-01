@@ -254,7 +254,7 @@ addEventListener('hashchange', route);
 /* ---------- 나스 백업 보고 ---------- */
 function backupSummary(runs) {
   const days = {};
-  (runs || []).forEach(r => { const d = lt(r.at).slice(0, 10); const x = days[d] ||= { day: d, at: r.at, bytes: null, files: null, fail: [] }; if (r.at > x.at) x.at = r.at; if (r.status !== '성공') x.fail.push(r.note || r.part); else if (r.part === 'data') x.bytes = r.bytes; else if (r.part === 'files') x.files = r.files; });
+  (runs || []).forEach(r => { const d = lt(r.at).slice(0, 10); const x = days[d] ||= { day: d, at: r.at, bytes: null, files: null, fail: [], nas: null }; if (r.part === 'nas') { if (!x.nas || r.at > x.nas.at) x.nas = r; if (r.status !== '성공') x.fail.push('나스: ' + (r.note || '저장 실패')); return; } if (r.at > x.at) x.at = r.at; if (r.status !== '성공') x.fail.push(r.note || r.part); else if (r.part === 'data') x.bytes = r.bytes; else if (r.part === 'files') x.files = r.files; });
   const list = Object.values(days).sort((a, b) => b.day.localeCompare(a.day));
   const last = list[0] || null;
   const hours = last ? (Date.now() - new Date(last.at)) / 36e5 : null;
@@ -266,7 +266,8 @@ function backupPanel(bk) {
   if (bk.state === 'none') return '<p class="note">아직 백업 기록이 없습니다.</p>';
   const l = bk.last;
   const pill = { ok: '<span class="pill ok">정상</span>', late: `<span class="pill bad">${Math.floor(bk.hours)}시간째 백업 없음</span>`, bad: '<span class="pill bad">확인 필요</span>' }[bk.state];
-  return `<ul class="list"><li><span>최근 백업 <b>${esc(lt(l.at))}</b></span>${pill}</li><li><span>전체 자료 ${kb(l.bytes)} · 첨부 파일 ${l.files ?? '-'}개</span></li>${l.fail.length ? `<li class="note">오류: ${esc(l.fail.join(', '))}</li>` : ''}<li class="note">매일 02:00 · 저장 위치 sungrak_sg /수양관사무자동화/백업</li></ul>`;
+  const nd = l.nas?.detail || null;
+  return `<ul class="list"><li><span>최근 백업 <b>${esc(lt(l.at))}</b></span>${pill}</li><li><span>전체 자료 ${kb(l.bytes)} · 첨부 파일 ${l.files ?? '-'}개</span></li>${nd ? `<li><span>나스 저장 확인 · ${kb(nd.total_bytes)} · 파일 ${nd.files_ok ?? '-'}개${nd.free_bytes ? ' · 남은 용량 ' + (nd.free_bytes / 1073741824).toFixed(0) + 'GB' : ''}</span>${l.nas.status === '성공' ? '<span class="pill ok">저장됨</span>' : '<span class="pill bad">저장 실패</span>'}</li>` : '<li class="note">나스 저장 확인: 아직 보고 없음</li>'}${l.fail.length ? `<li class="note">오류: ${esc(l.fail.join(', '))}</li>` : ''}<li class="note">매일 02:00 · 저장 위치 sungrak_sg /수양관사무자동화/백업</li></ul>`;
 }
 /* 홈: 전 수양관 사용 상태 (본부 관리자) */
 async function sitesUse(a, b) {
@@ -1435,7 +1436,9 @@ routes.settings = async () => {
   const addStaff = async name => { if (name && !(S.staff || []).includes(name)) await saveSetting('staff', [...(S.staff || []), name]); };
   if ($('#bkSec')) q(sb.from('ow_backup_runs').select('*').order('at', { ascending: false }).limit(200)).then(runs => {
     const bk = backupSummary(runs);
-    $('#bkSec').innerHTML = backupPanel(bk) + (bk.list.length ? `<div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>날짜</th><th>시각</th><th class="r">전체 자료</th><th class="r">첨부 파일</th><th>결과</th></tr></thead><tbody>${bk.list.slice(0, 30).map(d => `<tr><td>${esc(d.day)}</td><td>${esc(lt(d.at).slice(11, 16))}</td><td class="r">${kb(d.bytes)}</td><td class="r">${d.files ?? '-'}</td><td>${d.fail.length ? `<span class="pill bad">오류</span> <small>${esc(d.fail.join(', '))}</small>` : d.bytes !== null && d.files !== null ? '<span class="pill ok">성공</span>' : '<span class="pill">일부</span>'}</td></tr>`).join('')}</tbody></table></div>` : '');
+    $('#bkSec').innerHTML = backupPanel(bk) + (bk.list.length ? `<div class="scroll" style="margin-top:8px"><table class="stack"><thead><tr><th>날짜</th><th>시각</th><th class="r">전체 자료</th><th class="r">첨부 파일</th><th>나스 저장 확인</th><th>결과</th></tr></thead><tbody>${bk.list.slice(0, 30).map(d => `<tr><td>${esc(d.day)}</td><td>${esc(lt(d.at).slice(11, 16))}</td><td class="r">${kb(d.bytes)}</td><td class="r">${d.files ?? '-'}</td><td>${d.nas ? `${d.nas.status === '성공' ? '<span class="pill ok">저장됨</span>' : '<span class="pill bad">실패</span>'} <small>${kb(d.nas.detail?.total_bytes)} · ${d.nas.detail?.files_ok ?? '-'}개${d.nas.detail?.log ? ` · <button type="button" class="ghost sm" data-nlog="${esc(d.day)}">기록 보기</button>` : ''}</small>` : '<span class="note">보고 없음</span>'}</td><td>${d.fail.length ? `<span class="pill bad">오류</span> <small>${esc(d.fail.join(', '))}</small>` : d.bytes !== null && d.files !== null ? '<span class="pill ok">성공</span>' : '<span class="pill">일부</span>'}</td></tr>`).join('')}</tbody></table></div>` : '');
+    $('#bkSec').querySelectorAll('[data-nlog]').forEach(btn => btn.onclick = () => { const d = bk.list.find(x => x.day === btn.dataset.nlog); const n = d.nas.detail || {};
+      openModal(`${d.day} 나스 백업 기록`, `<div class="kv"><div><span>저장 폴더</span>${esc(n.folder || '')}</div><div><span>전체 크기</span>${kb(n.total_bytes)}</div><div><span>첨부 파일</span>${n.files_ok ?? '-'}개 저장 · 실패 ${n.files_fail ?? 0}개</div><div><span>보관 중인 백업</span>${n.backups ?? '-'}일치 (${n.kept_days ?? 60}일 보관)</div><div><span>나스 남은 용량</span>${n.free_bytes ? (n.free_bytes / 1073741824).toFixed(1) + 'GB' : '-'}</div></div><h3 style="margin-top:14px">backup.log</h3><pre class="logbox">${esc(n.log || '')}</pre>`); });
   });
   $('#accAdd').onclick = () => formModal('팀원 계정 만들기', [
     { k: 'name', label: '이름', req: 1 }, { k: 'login_id', label: '아이디 (영문 소문자·숫자, 3~20자)', req: 1 },
