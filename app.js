@@ -332,6 +332,7 @@ routes.home = async () => {
     <a href="#tasks" class="${over.length ? 'bad' : ''}"><b class="num">${tasks.length}</b><span>남은 할 일${over.length ? ` · 지남 ${over.length}` : ''}</span></a>
     <a href="#inventory" class="${low.length ? 'bad' : ''}"><b class="num">${low.length}</b><span>재고 부족</span></a>
     <a href="#docs" class="${soon.some(d => d.expires < today()) ? 'bad' : soon.length ? 'hot' : ''}"><b class="num">${soon.length}</b><span>서류 만료 임박·지남</span></a>
+    <a href="#cctv" class="${S.cctv?.pw === '바꿔야 함' ? 'bad' : ''}" aria-label="CCTV 보기"><b class="num"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-6px"><path d="M15 10l4.55-2.28A1 1 0 0 1 21 8.62v6.76a1 1 0 0 1-1.45.9L15 14"/><rect x="3" y="6" width="12" height="12" rx="2"/></svg></b><span>CCTV${S.cctv?.cams ? ` · 카메라 ${esc(S.cctv.cams)}대` : ''}${S.cctv?.pw === '바꿔야 함' ? ' · 비밀번호 바꿔야 함' : ''}</span></a>
   </div>
   ${isAdmin() && isHQ() ? `<section class="panel" id="sitesUse" style="margin:16px 0"><h3>전 수양관 사용 상태 <span class="note">${esc(mLabel(MONTH))} · 지금 기준</span> <a href="#access">접속 기록</a></h3><p class="note">불러오는 중…</p></section>` : ''}
   <div class="cols">
