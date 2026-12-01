@@ -29,34 +29,45 @@
   }).join("");
 
   var byDate = function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); };
+  var safeUrl = function (u) { return /^(https?:\/\/|files\/|videos\/)/i.test(u || "") ? u : "#"; };
   var ytId = function (s) {
     if (!s) return "";
     var m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(s);
     return m ? m[1] : (/^[\w-]{11}$/.test(s) ? s : "");
   };
-  var vids = (S.videos || []).slice().sort(byDate);
-  var vcats = [];
-  vids.forEach(function (v) { if (v.cat && vcats.indexOf(v.cat) < 0) vcats.push(v.cat); });
-  var drawVids = function (cat) {
-    var list = vids.filter(function (v) { return !cat || v.cat === cat; });
-    $("vidList").innerHTML = list.length ? list.map(function (v, i) {
+
+  // 분류 버튼 + 목록을 그리는 공통 도구. set(items)로 언제든 다시 그린다.
+  var filtered = function (catsId, draw) {
+    var items = [], cur = "";
+    $(catsId).addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      cur = b.getAttribute("data-cat");
+      [].forEach.call(this.children, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+      draw(items.filter(function (d) { return !cur || d.cat === cur; }));
+    });
+    return function set(list) {
+      items = list.slice().sort(byDate);
+      var cats = [];
+      items.forEach(function (d) { if (d.cat && cats.indexOf(d.cat) < 0) cats.push(d.cat); });
+      if (cats.indexOf(cur) < 0) cur = "";
+      $(catsId).innerHTML = cats.length > 1 ? [""].concat(cats).map(function (c) {
+        return '<button type="button" aria-pressed="' + (c === cur) + '" data-cat="' + esc(c) + '">' + (c ? esc(c) : "전체") + "</button>";
+      }).join("") : "";
+      draw(items.filter(function (d) { return !cur || d.cat === cur; }));
+    };
+  };
+
+  var setVids = filtered("vidCats", function (list) {
+    $("vidList").innerHTML = list.length ? list.map(function (v) {
       var id = ytId(v.youtube), media;
       if (id) media = '<button type="button" class="vplay" data-yt="' + id + '" aria-label="' + esc(v.title) + ' 재생">' +
         '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy"><span class="vbtn" aria-hidden="true"></span></button>';
-      else if (v.file) media = '<video controls preload="metadata" playsinline src="' + esc(v.file) + '"' + (v.poster ? ' poster="' + esc(v.poster) + '"' : "") + "></video>";
+      else if (v.file) media = '<video controls preload="metadata" playsinline src="' + esc(safeUrl(v.file)) + '"></video>';
       else media = '<div class="vnone">' + todo("영상 준비 중") + "</div>";
       return '<article class="vcard"><div class="vmedia">' + media + "</div><div class=\"vbody\">" +
         (v.cat || v.date ? '<p class="region">' + esc([v.cat, v.date].filter(Boolean).join(" · ")) + "</p>" : "") +
         "<h3>" + esc(v.title) + "</h3>" + (v.desc ? '<p class="desc">' + esc(v.desc) + "</p>" : "") + "</div></article>";
     }).join("") : '<p class="empty">' + todo("홍보 영상이 준비되면 이곳에서 볼 수 있습니다.") + "</p>";
-  };
-  $("vidCats").innerHTML = vcats.length > 1 ? ['<button type="button" aria-pressed="true" data-cat="">전체</button>'].concat(vcats.map(function (c) {
-    return '<button type="button" aria-pressed="false" data-cat="' + esc(c) + '">' + esc(c) + "</button>";
-  })).join("") : "";
-  $("vidCats").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    [].forEach.call(this.children, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-    drawVids(b.getAttribute("data-cat"));
   });
   $("vidList").addEventListener("click", function (e) {
     var b = e.target.closest(".vplay"); if (!b) return;
@@ -67,32 +78,40 @@
     f.allowFullscreen = true;
     b.replaceWith(f);
   });
-  drawVids("");
 
-  var lib = (S.library || []).slice().sort(function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); });
-  var cats = [];
-  lib.forEach(function (d) { if (d.cat && cats.indexOf(d.cat) < 0) cats.push(d.cat); });
-  var ext = function (d) { var m = /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(d.file || ""); return m ? m[1].toUpperCase() : (d.url ? "링크" : ""); };
-  var drawLib = function (cat) {
-    var list = lib.filter(function (d) { return !cat || d.cat === cat; });
+  var ext = function (d) { var m = /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(d.name || d.file || ""); return m ? m[1].toUpperCase() : (d.url ? "링크" : ""); };
+  var setLib = filtered("libCats", function (list) {
     $("libList").innerHTML = list.length ? list.map(function (d) {
-      var href = d.file || d.url || "#", isFile = !!d.file;
+      var isFile = !!d.file, href = safeUrl(d.file || d.url);
       return "<li><time class=\"num\">" + esc(d.date || "") + "</time><div>" +
         (d.cat ? '<span class="region">' + esc(d.cat) + "</span>" : "") +
         "<b>" + esc(d.title) + "</b>" + (d.desc ? "<p>" + esc(d.desc) + "</p>" : "") + "</div>" +
-        '<a class="dl" href="' + esc(href) + '"' + (isFile ? " download" : ' target="_blank" rel="noopener"') + ">" +
+        '<a class="dl" href="' + esc(href) + '"' + (isFile ? ' download="' + esc(d.name || "") + '"' : ' target="_blank" rel="noopener"') + ">" +
         (ext(d) ? '<span class="tag">' + esc(ext(d)) + "</span>" : "") + (isFile ? "내려받기 ↓" : "열기 ↗") + "</a></li>";
     }).join("") : '<li class="empty">' + todo("올릴 자료가 생기면 이곳에 정리합니다.") + "</li>";
-  };
-  $("libCats").innerHTML = cats.length > 1 ? ['<button type="button" aria-pressed="true" data-cat="">전체</button>'].concat(cats.map(function (c) {
-    return '<button type="button" aria-pressed="false" data-cat="' + esc(c) + '">' + esc(c) + "</button>";
-  })).join("") : "";
-  $("libCats").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
-    [].forEach.call(this.children, function (x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
-    drawLib(b.getAttribute("data-cat"));
   });
-  drawLib("");
+
+  var baseVids = S.videos || [], baseLib = S.library || [];
+  setVids(baseVids); setLib(baseLib);
+
+  // 관리자가 올린 글(Supabase me_posts)을 더한다. 실패해도 site.js 내용은 그대로 보인다.
+  var C = window.OW_CONFIG;
+  if (C && C.url && C.key && window.fetch) {
+    fetch(C.url + "/rest/v1/me_posts?select=*&order=date.desc", { headers: { apikey: C.key, Authorization: "Bearer " + C.key } })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        if (!Array.isArray(rows) || !rows.length) return;
+        var pub = function (p) { return p ? C.url + "/storage/v1/object/public/me-public/" + p.split("/").map(encodeURIComponent).join("/") : ""; };
+        var map = function (r) { return { title: r.title, cat: r.cat, date: r.date, desc: r.description, youtube: r.youtube, url: r.url, file: pub(r.file_path), name: r.file_name }; };
+        setVids(baseVids.concat(rows.filter(function (r) { return r.kind === "video"; }).map(map)));
+        setLib(baseLib.concat(rows.filter(function (r) { return r.kind === "file"; }).map(function (r) {
+          var d = map(r);
+          if (d.file) d.file += "?download=" + encodeURIComponent(r.file_name || ""); // 원래 파일 이름으로 내려받기
+          return d;
+        })));
+      })
+      .catch(function () {});
+  }
 
   var rows = [];
   if (S.email) rows.push("<dt>이메일</dt><dd><a href=\"mailto:" + esc(S.email) + "\">" + esc(S.email) + "</a></dd>");

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>홈페이지 관리</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
+<meta name="theme-color" content="#ff4a1c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap bar">
+    <a class="brand" href="./"><span class="mark">관</span><b>홈페이지 관리</b></a>
+    <div class="who" id="who"></div>
+  </div>
+</header>
+
+<main class="wrap adm">
+  <!-- 로그인 -->
+  <section id="login" hidden>
+    <h1>관리자 로그인</h1>
+    <p class="note">수양관 사무 자동화와 같은 아이디·비밀번호로 들어옵니다. 관리자 계정만 글을 올릴 수 있습니다.</p>
+    <form id="lf" class="box">
+      <label>아이디<input id="lid" autocomplete="username" required></label>
+      <label>비밀번호<input id="lpw" type="password" autocomplete="current-password" required></label>
+      <p class="err" id="lerr" role="alert"></p>
+      <button class="btn pri" type="submit">로그인</button>
+    </form>
+  </section>
+
+  <!-- 관리 -->
+  <section id="panel" hidden>
+    <div class="tabs" role="tablist">
+      <button type="button" role="tab" data-k="video" aria-selected="true">홍보 영상</button>
+      <button type="button" role="tab" data-k="file" aria-selected="false">자료실</button>
+    </div>
+
+    <form id="pf" class="box">
+      <h2 id="ftitle">홍보 영상 올리기</h2>
+      <label>제목 *<input id="ptitle" maxlength="200" required></label>
+      <div class="row">
+        <label>분류<input id="pcat" maxlength="40" list="catlist" placeholder="예: 소개, 시공, 양식"></label>
+        <label>날짜<input id="pdate" type="date" required></label>
+      </div>
+      <datalist id="catlist"></datalist>
+      <label>설명<textarea id="pdesc" maxlength="1000" rows="2"></textarea></label>
+
+      <fieldset class="src">
+        <legend id="srcLegend">영상</legend>
+        <label class="only-video">유튜브 주소<input id="pyt" inputmode="url" placeholder="https://youtu.be/..."></label>
+        <label class="only-file">인터넷 주소 (파일 대신)<input id="purl" inputmode="url" placeholder="https://..."></label>
+        <p class="or">또는</p>
+        <label>파일 올리기 <span class="note" id="fileHint">mp4 · 50MB까지</span><input id="pfile" type="file"></label>
+      </fieldset>
+
+      <p class="warn">여기 올린 글과 파일은 홈페이지에서 누구나 보고 내려받을 수 있습니다.</p>
+      <p class="err" id="perr" role="alert"></p>
+      <div class="prog" id="prog" hidden><span></span></div>
+      <button class="btn pri" type="submit" id="psave">올리기</button>
+    </form>
+
+    <h2 class="listh">올린 글 <span class="note" id="cnt"></span></h2>
+    <ul class="posts" id="posts"></ul>
+  </section>
+
+  <p class="note" id="msg"></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
