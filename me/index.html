@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>개인 홈페이지</title>
-<meta name="description" content="소개, 하는 일, 만든 것, 홍보 영상, 자료실, 연락처">
+<meta name="description" content="소개, 하는 일, 만든 것, 사진 전시실, 홍보 영상, 자료실, 연락처">
 <link rel="icon" type="image/png" sizes="32x32" href="../icons/favicon-32.png">
 <link rel="icon" type="image/png" sizes="64x64" href="../icons/favicon-64.png">
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
@@ -21,6 +21,7 @@
       <a href="#about">소개</a>
       <a href="#work">하는 일</a>
       <a href="#projects">만든 것</a>
+      <a href="#gallery">사진 전시실</a>
       <a href="#videos">홍보 영상</a>
       <a href="#library">자료실</a>
       <a href="#contact">연락처</a>
@@ -63,6 +64,25 @@
     <h2>만든 것</h2>
     <div class="grid" id="projList"></div>
   </section>
+
+  <section id="gallery" class="wrap sec">
+    <div class="libhead">
+      <h2>사진 전시실</h2>
+      <div class="chips" id="phoCats" role="group" aria-label="사진 분류"></div>
+    </div>
+    <div class="pgrid" id="phoList"></div>
+  </section>
+
+  <dialog class="lb" id="lb" aria-label="사진 크게 보기">
+    <figure>
+      <img id="lbImg" alt="">
+      <figcaption><b id="lbTitle"></b><span id="lbMeta"></span><span id="lbDesc"></span></figcaption>
+    </figure>
+    <button type="button" class="lbx" id="lbClose" aria-label="닫기">✕</button>
+    <button type="button" class="lbn prev" id="lbPrev" aria-label="이전 사진">‹</button>
+    <button type="button" class="lbn next" id="lbNext" aria-label="다음 사진">›</button>
+    <span class="lbc num" id="lbCount"></span>
+  </dialog>
 
   <section id="videos" class="wrap sec">
     <div class="libhead">

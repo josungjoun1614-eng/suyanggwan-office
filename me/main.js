@@ -29,7 +29,7 @@
   }).join("");
 
   var byDate = function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); };
-  var safeUrl = function (u) { return /^(https?:\/\/|files\/|videos\/)/i.test(u || "") ? u : "#"; };
+  var safeUrl = function (u) { return /^(https?:\/\/|files\/|videos\/|photos\/)/i.test(u || "") ? u : "#"; };
   var ytId = function (s) {
     if (!s) return "";
     var m = /(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/.exec(s);
@@ -79,6 +79,42 @@
     b.replaceWith(f);
   });
 
+  // 사진 전시실: 미리보기 격자 + 크게 보기(앞뒤 넘기기, 키보드 ←→, 휴대폰 밀기)
+  var shown = [], at = 0, lb = $("lb");
+  var setPhotos = filtered("phoCats", function (list) {
+    shown = list;
+    $("phoList").innerHTML = list.length ? list.map(function (p, i) {
+      return '<button type="button" class="ph" data-i="' + i + '" aria-label="' + esc(p.title) + ' 크게 보기">' +
+        '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' +
+        '<span class="cap">' + esc(p.title) + "</span></button>";
+    }).join("") : '<p class="empty">' + todo("사진이 준비되면 이곳에 전시합니다.") + "</p>";
+  });
+  var openAt = function (i) {
+    if (!shown.length) return;
+    at = (i + shown.length) % shown.length;
+    var p = shown[at];
+    $("lbImg").src = safeUrl(p.src); $("lbImg").alt = p.title || "";
+    $("lbTitle").textContent = p.title || "";
+    $("lbMeta").textContent = [p.cat, p.date].filter(Boolean).join(" · ");
+    $("lbDesc").textContent = p.desc || "";
+    $("lbCount").textContent = (at + 1) + " / " + shown.length;
+    $("lbPrev").hidden = $("lbNext").hidden = shown.length < 2;
+    if (!lb.open) { lb.showModal(); document.body.style.overflow = "hidden"; }
+  };
+  lb.addEventListener("close", function () { document.body.style.overflow = ""; $("lbImg").removeAttribute("src"); });
+  $("phoList").addEventListener("click", function (e) { var b = e.target.closest(".ph"); if (b) openAt(+b.getAttribute("data-i")); });
+  $("lbClose").onclick = function () { lb.close(); };
+  $("lbPrev").onclick = function () { openAt(at - 1); };
+  $("lbNext").onclick = function () { openAt(at + 1); };
+  lb.addEventListener("click", function (e) { if (e.target === lb) lb.close(); }); // 바깥(어두운 곳) 누르면 닫기
+  lb.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") openAt(at - 1); if (e.key === "ArrowRight") openAt(at + 1); });
+  var sx = null;
+  lb.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; }, { passive: true });
+  lb.addEventListener("touchend", function (e) {
+    if (sx === null) return; var dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 50) openAt(at + (dx < 0 ? 1 : -1));
+  });
+
   var ext = function (d) { var m = /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(d.name || d.file || ""); return m ? m[1].toUpperCase() : (d.url ? "링크" : ""); };
   var setLib = filtered("libCats", function (list) {
     $("libList").innerHTML = list.length ? list.map(function (d) {
@@ -91,8 +127,8 @@
     }).join("") : '<li class="empty">' + todo("올릴 자료가 생기면 이곳에 정리합니다.") + "</li>";
   });
 
-  var baseVids = S.videos || [], baseLib = S.library || [];
-  setVids(baseVids); setLib(baseLib);
+  var baseVids = S.videos || [], baseLib = S.library || [], basePho = S.photos || [];
+  setVids(baseVids); setLib(baseLib); setPhotos(basePho);
 
   // 관리자가 올린 글(Supabase me_posts)을 더한다. 실패해도 site.js 내용은 그대로 보인다.
   var C = window.OW_CONFIG;
@@ -103,6 +139,9 @@
         if (!Array.isArray(rows) || !rows.length) return;
         var pub = function (p) { return p ? C.url + "/storage/v1/object/public/me-public/" + p.split("/").map(encodeURIComponent).join("/") : ""; };
         var map = function (r) { return { title: r.title, cat: r.cat, date: r.date, desc: r.description, youtube: r.youtube, url: r.url, file: pub(r.file_path), name: r.file_name }; };
+        setPhotos(basePho.concat(rows.filter(function (r) { return r.kind === "photo" && r.file_path; }).map(function (r) {
+          var d = map(r); d.src = d.file; d.thumb = pub(r.file_path.replace(/\.jpg$/, "_t.jpg")); return d;
+        })));
         setVids(baseVids.concat(rows.filter(function (r) { return r.kind === "video"; }).map(map)));
         setLib(baseLib.concat(rows.filter(function (r) { return r.kind === "file"; }).map(function (r) {
           var d = map(r);

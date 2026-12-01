@@ -22,6 +22,11 @@
 .prog span{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 
 [data-kind=video] .only-file,[data-kind=file] .only-video{display:none}
+[data-kind=photo] .only-file,[data-kind=photo] .only-video,[data-kind=photo] .or{display:none}
+.tabs{flex-wrap:wrap}
+.posts li:has(.th){grid-template-columns:64px 1fr auto}
+.posts .th{width:64px;height:48px;object-fit:cover;border-radius:8px;background:var(--soft)}
+@media(max-width:520px){.posts li,.posts li:has(.th){grid-template-columns:1fr}.posts .th{width:96px;height:72px}}
 
 .tabs{display:flex;gap:8px}
 .tabs button{min-height:44px;padding:0 20px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mute);font:inherit;font-weight:700;cursor:pointer}

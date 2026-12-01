@@ -33,3 +33,6 @@ create policy me_public_update on storage.objects for update to authenticated
   using (bucket_id = 'me-public' and public.ow_is_admin());
 create policy me_public_delete on storage.objects for delete to authenticated
   using (bucket_id = 'me-public' and public.ow_is_admin());
+-- 2026-12-01: 사진 전시실 글(kind = 'photo') 허용
+alter table public.me_posts drop constraint me_posts_kind_check;
+alter table public.me_posts add constraint me_posts_kind_check check (kind in ('video','file','photo'));

@@ -31,6 +31,10 @@ window.SITE = {
     }
   ],
 
+  // 사진 전시실 — 보통은 관리 페이지(admin.html)에서 올립니다. 여기 적어도 됩니다.
+  // { title: "제목", cat: "분류", date: "2026-12-01", desc: "설명", src: "photos/사진.jpg" }
+  photos: [],
+
   // 홍보 영상 — 유튜브 주소를 넣는 것을 권장합니다(큰 영상 파일은 저장소에 올리기 어렵습니다).
   // { title: "제목", cat: "분류", date: "2026-12-01", desc: "설명", youtube: "https://youtu.be/영상ID" }
   // 작은 영상 파일은 me/videos/ 폴더에 넣고 file: "videos/파일이름.mp4" 로 적어도 됩니다.

@@ -1,4 +1,4 @@
-/* 개인 홈페이지 관리 — 관리자가 홍보 영상·자료실 글을 올리고 지운다 (Supabase me_posts / me-public) */
+/* 개인 홈페이지 관리 — 관리자가 홍보 영상·사진 전시실·자료실 글을 올리고 지운다 (Supabase me_posts / me-public) */
 (function () {
   var C = window.OW_CONFIG, BUCKET = "me-public", DOMAIN = "suyanggwan.local", MAX = 50 * 1024 * 1024;
   var sb = window.supabase.createClient(C.url, C.key);
@@ -9,6 +9,21 @@
   var size = function (n) { return n > 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB"; };
   var isYt = function (s) { return /(?:youtu\.be\/|youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/|live\/))[\w-]{11}/.test(s); };
   var isHttp = function (s) { return /^https?:\/\/\S+$/i.test(s); };
+  var NAMES = { video: ["홍보 영상 올리기", "영상", "mp4 · 50MB까지 (긴 영상은 유튜브 주소 권장)", "video/mp4,video/webm"],
+    photo: ["사진 올리기", "사진", "JPG·PNG 등 · 여러 장을 한 번에 고를 수 있습니다 (자동으로 줄여서 올립니다)", "image/*"],
+    file: ["자료 올리기", "자료", "PDF·한글·엑셀 등 · 50MB까지", ""] };
+  var thumbOf = function (p) { return p.replace(/\.jpg$/, "_t.jpg"); };
+  var pathsOf = function (p) { return !p.file_path ? [] : p.kind === "photo" ? [p.file_path, thumbOf(p.file_path)] : [p.file_path]; };
+  var pubUrl = function (p) { return C.url + "/storage/v1/object/public/" + BUCKET + "/" + p; };
+  // 사진을 JPEG로 줄인다 (긴 변 max px). 휴대폰 사진(10MB 안팎)을 수백 KB로.
+  async function toJpeg(file, max, q) {
+    var bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+    var k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+    var c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    var g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+    if (bmp.close) bmp.close();
+    return new Promise(function (ok, fail) { c.toBlob(function (b) { b ? ok(b) : fail(new Error("사진을 변환하지 못했습니다.")); }, "image/jpeg", q); });
+  }
   var show = function (id) { ["login", "panel"].forEach(function (x) { $(x).hidden = x !== id; }); };
   var msg = function (t) { $("msg").textContent = t || ""; };
 
@@ -47,10 +62,13 @@
     KIND = k;
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-k") === k)); });
     $("pf").setAttribute("data-kind", k);
-    $("ftitle").textContent = EDIT ? "'" + EDIT.title + "' 고치기" : (k === "video" ? "홍보 영상 올리기" : "자료 올리기");
-    $("srcLegend").textContent = k === "video" ? "영상" : "자료";
-    $("fileHint").textContent = k === "video" ? "mp4 · 50MB까지 (긴 영상은 유튜브 주소 권장)" : "PDF·한글·엑셀 등 · 50MB까지";
-    $("pfile").accept = k === "video" ? "video/mp4,video/webm" : "";
+    $("ftitle").textContent = EDIT ? "'" + EDIT.title + "' 고치기" : NAMES[k][0];
+    $("srcLegend").textContent = NAMES[k][1];
+    $("fileHint").textContent = EDIT && k === "photo" ? "사진을 바꾸려면 한 장만 고르세요" : NAMES[k][2];
+    $("pfile").accept = NAMES[k][3];
+    $("pfile").multiple = k === "photo" && !EDIT;
+    $("ptitle").required = k !== "photo";
+    $("ptitle").placeholder = k === "photo" ? "비워 두면 파일 이름으로 붙습니다" : "";
     $("perr").textContent = "";
     drawList();
   }
@@ -71,7 +89,8 @@
     $("cnt").textContent = list.length ? list.length + "개" : "";
     $("posts").innerHTML = list.length ? list.map(function (p) {
       var src = p.youtube || p.url || (p.file_name ? p.file_name + (p.file_size ? " · " + size(p.file_size) : "") : "");
-      return '<li><div><b>' + esc(p.title) + '</b><span class="meta">' + esc([p.date, p.cat, src].filter(Boolean).join(" · ")) + "</span></div>" +
+      return "<li>" + (p.kind === "photo" && p.file_path ? '<img class="th" src="' + esc(pubUrl(thumbOf(p.file_path))) + '" alt="" loading="lazy">' : "") +
+        '<div><b>' + esc(p.title) + '</b><span class="meta">' + esc([p.date, p.cat, src].filter(Boolean).join(" · ")) + "</span></div>" +
         '<span class="acts"><button type="button" class="edit" data-id="' + esc(p.id) + '">편집</button>' +
         '<button type="button" class="del" data-id="' + esc(p.id) + '">삭제</button></span></li>';
     }).join("") : '<li class="empty">아직 올린 글이 없습니다.</li>';
@@ -103,7 +122,7 @@
     b.disabled = true;
     var r = await sb.from("me_posts").delete().eq("id", p.id);
     if (r.error) { b.disabled = false; alert("삭제하지 못했습니다: " + r.error.message); return; }
-    if (p.file_path) await sb.storage.from(BUCKET).remove([p.file_path]);
+    if (p.file_path) await sb.storage.from(BUCKET).remove(pathsOf(p));
     if (EDIT && EDIT.id === p.id) endEdit();
     load();
   };
@@ -128,6 +147,7 @@
     e.preventDefault();
     var err = function (t) { $("perr").textContent = t; };
     err("");
+    if (KIND === "photo") return savePhotos(err);
     var title = $("ptitle").value.trim(), yt = $("pyt").value.trim(), url = $("purl").value.trim(), file = $("pfile").files[0];
     if (KIND === "video") url = ""; else yt = "";
     if (!title) return err("제목을 적어 주세요.");
@@ -177,6 +197,58 @@
       if (btn.textContent === "저장하는 중…") btn.textContent = EDIT ? "고친 내용 저장" : "올리기";
     }
   };
+
+  // 사진: 여러 장을 한 번에. 장마다 원본(긴 변 2000px)과 미리보기(640px)를 올리고 글을 하나씩 만든다.
+  async function savePhotos(err) {
+    var files = [].slice.call($("pfile").files), old = EDIT;
+    var bad = files.filter(function (f) { return !/^image\//.test(f.type); });
+    if (bad.length) return err("사진 파일이 아닙니다: " + bad.map(function (f) { return f.name; }).join(", "));
+    if (!files.length && !old) return err("올릴 사진을 골라 주세요. (여러 장을 한 번에 고를 수 있습니다)");
+    if (old && files.length > 1) return err("고칠 때는 사진을 한 장만 고를 수 있습니다.");
+    var btn = $("psave"); btn.disabled = true;
+    var base = { kind: "photo", cat: $("pcat").value.trim() || null, date: $("pdate").value || today(), description: $("pdesc").value.trim() || null, youtube: null, url: null };
+    var typed = $("ptitle").value.trim(), done = 0, fails = [];
+    try {
+      var s = (await sb.auth.getSession()).data.session;
+      if (!s) throw new Error("로그인이 끝났습니다. 다시 로그인해 주세요.");
+      if (old && !files.length) { // 사진은 그대로, 글 내용만 고치기
+        btn.textContent = "저장하는 중…";
+        var r0 = await sb.from("me_posts").update(Object.assign({}, base, { title: typed || old.title })).eq("id", old.id).select("id");
+        if (r0.error || !(r0.data || []).length) throw (r0.error || new Error("저장 권한이 없거나 글이 이미 지워졌습니다."));
+        done = 1;
+      }
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i], paths = [];
+        btn.textContent = "사진 올리는 중… (" + (i + 1) + "/" + files.length + ")";
+        try {
+          var full = await toJpeg(f, 2000, 0.85), thumb = await toJpeg(f, 640, 0.8);
+          if (full.size > MAX) throw new Error("줄여도 50MB를 넘습니다");
+          var rnd = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2));
+          var path = "photo/" + today().slice(0, 7) + "/" + rnd + ".jpg";
+          await upload(thumb, thumbOf(path), s.access_token); paths.push(thumbOf(path));
+          await upload(full, path, s.access_token); paths.push(path);
+          var stem = f.name.replace(/\.[^.]+$/, "");
+          var title = typed ? typed + (files.length > 1 ? " " + (i + 1) : "") : stem;
+          var row = Object.assign({}, base, { title: title, file_path: path, file_name: stem + ".jpg", file_size: full.size });
+          var r = old ? await sb.from("me_posts").update(row).eq("id", old.id).select("id") : await sb.from("me_posts").insert(row);
+          if (r.error || (old && !(r.data || []).length)) throw (r.error || new Error("저장 권한이 없거나 글이 이미 지워졌습니다."));
+          if (old && old.file_path) await sb.storage.from(BUCKET).remove(pathsOf(old));
+          done++;
+        } catch (ex) {
+          if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+          fails.push(f.name + " (" + (ex.message || ex) + ")");
+        }
+      }
+      if (!fails.length) { if (old) endEdit(); else clearForm(); }
+      await load();
+      if (fails.length) err("올리지 못한 사진: " + fails.join(", "));
+      if (done) msg(old ? "고쳤습니다. 홈페이지에 바로 반영됩니다." : "사진 " + done + "장을 올렸습니다. 홈페이지 사진 전시실에 바로 보입니다.");
+    } catch (ex) {
+      err("저장하지 못했습니다: " + (ex.message || ex));
+    } finally {
+      btn.disabled = false; btn.textContent = EDIT ? "고친 내용 저장" : "올리기";
+    }
+  }
 
   $("pdate").value = today();
   start();
