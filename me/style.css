@@ -282,3 +282,14 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 .lg .lgx{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--mute);font-size:18px;cursor:pointer}
 .lg .lgx:hover{background:var(--soft);color:var(--ink)}
 .adminonly{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--mute);vertical-align:middle}
+
+/* 앱 설치 버튼 */
+.installbtn{flex:none;margin-left:8px;display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:999px;font:inherit;font-size:13px;font-weight:700;white-space:nowrap;color:var(--ink);cursor:pointer;background:linear-gradient(var(--bg),var(--bg)) padding-box,linear-gradient(90deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#7a5cff,#ff00d4,#ff004c) border-box;background-size:100% 100%,200% 100%;border:2px solid transparent;animation:instflow 4s linear infinite}
+.installbtn:hover{box-shadow:0 0 10px rgba(122,92,255,.35)}
+@keyframes instflow{to{background-position:0 0,-200% 0}}
+@media(max-width:720px){.installbtn{margin-left:auto;order:2}header.top nav{order:3}}
+@media(prefers-reduced-motion:reduce){.installbtn{animation:none}}
+.howbox{position:relative;padding:28px 24px 20px}
+.howbox h3{font-size:22px;font-weight:800;margin:0 0 12px}
+.howbox p{margin:12px 0 4px}
+.howbox ol{margin:0;padding-left:22px;line-height:1.7}
