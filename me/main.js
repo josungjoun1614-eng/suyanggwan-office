@@ -15,28 +15,31 @@
   $("year").textContent = new Date().getFullYear();
 
   $("workList").innerHTML = S.work.map(function (w) {
-    return '<li><span class="shine" aria-hidden="true"></span><b>' + esc(w[0]) + "</b><p>" + esc(w[1]) + "</p></li>";
+    return '<li class="hcard"><span class="shine" aria-hidden="true"></span><b>' + esc(w[0]) + "</b><p>" + esc(w[1]) + "</p></li>";
   }).join("");
-  // 홀로그램 카드: 마우스를 따라 살짝 기울어짐
-  if (matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) {
-    $("workList").addEventListener("pointermove", function (e) {
-      var li = e.target.closest("li"); if (!li) return;
-      var r = li.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
-      li.style.setProperty("--ry", (x * 14).toFixed(1) + "deg"); li.style.setProperty("--rx", (-y * 14).toFixed(1) + "deg");
-    });
-    $("workList").addEventListener("pointerout", function (e) {
-      var li = e.target.closest("li"); if (li && !li.contains(e.relatedTarget)) { li.style.removeProperty("--rx"); li.style.removeProperty("--ry"); }
-    });
-  }
 
   $("projList").innerHTML = S.projects.map(function (p, i) {
-    return '<a class="card" href="' + esc(p.url) + '" target="_blank" rel="noopener">' +
+    return '<a class="card hcard" href="' + esc(p.url) + '" target="_blank" rel="noopener"><span class="shine" aria-hidden="true"></span>' +
       '<span class="idx num">' + String(i + 1).padStart(2, "0") + "</span>" +
       "<h3>" + esc(p.title) + "</h3>" +
       '<p class="region">' + p.tags.map(esc).join(" · ") + "</p>" +
       '<p class="desc">' + esc(p.desc) + "</p>" +
       '<span class="map">사이트 열기 ↗</span></a>';
   }).join("");
+
+  // 홀로그램 카드: 마우스를 따라 살짝 기울어짐
+  if (matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) {
+    ["workList", "projList"].forEach(function (id) {
+      $(id).addEventListener("pointermove", function (e) {
+        var c = e.target.closest(".hcard"); if (!c) return;
+        var r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+        c.style.setProperty("--ry", (x * 14).toFixed(1) + "deg"); c.style.setProperty("--rx", (-y * 14).toFixed(1) + "deg");
+      });
+      $(id).addEventListener("pointerout", function (e) {
+        var c = e.target.closest(".hcard"); if (c && !c.contains(e.relatedTarget)) { c.style.removeProperty("--rx"); c.style.removeProperty("--ry"); }
+      });
+    });
+  }
 
   var byDate = function (a, b) { return String(b.date || "").localeCompare(String(a.date || "")); };
   var safeUrl = function (u) { return /^(https?:\/\/|files\/|videos\/|photos\/)/i.test(u || "") ? u : "#"; };
