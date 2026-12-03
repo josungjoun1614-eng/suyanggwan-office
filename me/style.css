@@ -27,7 +27,10 @@ header.top .brand b{background:linear-gradient(90deg,#e0003c,#e05a00,#c79a00,#00
 @media(prefers-reduced-motion:reduce){header.top::before,header.top::after,header.top .brand b{animation:none}}
 .bar{display:flex;align-items:center;gap:16px;min-height:64px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
-.brand .logo{height:38px}
+.brand .logo{height:38px;display:block}
+.brand a{text-decoration:none;color:inherit;display:flex;align-items:center}
+.brand .logo-link{border-radius:6px;transition:opacity .15s}
+.brand .logo-link:hover{opacity:.75}
 .brand b{font-size:18px;border-left:1px solid var(--line);padding-left:10px}
 nav{display:flex;margin-left:auto;overflow-x:auto;scrollbar-width:none}
 nav a{flex:none;padding:8px 12px;text-decoration:none;color:var(--mute);font-size:15px}
