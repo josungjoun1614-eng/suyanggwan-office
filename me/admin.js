@@ -57,9 +57,20 @@
     start();
   };
 
+  // 사진은 수양관마다 따로 전시된다. 수양관 이름은 site.js 의 places 에서 가져온다.
+  var PLACES = (window.SITE && window.SITE.places) || [], OTHER = "기타";
+  var opt = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? " selected" : "") + ">" + esc(t) + "</option>"; };
+  var placeOf = function (p) { return PLACES.indexOf(p.cat) >= 0 ? p.cat : ""; };
+  $("psite").innerHTML = opt("", "수양관을 고르세요") + PLACES.map(function (n) { return opt(n, n); }).join("") + opt(OTHER, "기타 (수양관 아님)");
+  $("pmove").innerHTML = PLACES.map(function (n) { return opt(n, n); }).join("") + opt(OTHER, "기타 (수양관 아님)");
+  var VIEW = "";
+  var PICK = {};
+
   function setKind(k) {
     if (EDIT && EDIT.kind !== k) endEdit();
     KIND = k;
+    $("psiteL").hidden = k !== "photo"; $("pcatL").hidden = k === "photo";
+    $("bulk").hidden = k !== "photo";
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-k") === k)); });
     $("pf").setAttribute("data-kind", k);
     $("ftitle").textContent = EDIT ? "'" + EDIT.title + "' 고치기" : NAMES[k][0];
@@ -83,14 +94,27 @@
 
   function drawList() {
     var list = POSTS.filter(function (p) { return p.kind === KIND; });
+    if (KIND === "photo") {
+      var cnt = function (f) { return list.filter(f).length; };
+      var none = cnt(function (p) { return !p.cat; });
+      if (VIEW === "__none" && !none) VIEW = ""; // 다 정했으면 모든 사진 보기로
+      $("pview").innerHTML = opt("", "모든 사진 (" + list.length + ")", VIEW === "") +
+        (none ? opt("__none", "수양관 안 정한 사진 (" + none + ")", VIEW === "__none") : "") +
+        PLACES.concat([OTHER]).map(function (n) { return opt(n, n + " (" + cnt(function (p) { return n === OTHER ? !!(p.cat && !placeOf(p)) : p.cat === n; }) + ")", VIEW === n); }).join("");
+      list = list.filter(function (p) {
+        return !VIEW || (VIEW === "__none" ? !p.cat : VIEW === OTHER ? (p.cat && !placeOf(p)) : p.cat === VIEW);
+      });
+      Object.keys(PICK).forEach(function (id) { if (!list.some(function (p) { return p.id === id; })) delete PICK[id]; });
+      showPick(list.length);
+    }
     var cats = [];
     list.forEach(function (p) { if (p.cat && cats.indexOf(p.cat) < 0) cats.push(p.cat); });
     $("catlist").innerHTML = cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("");
     $("cnt").textContent = list.length ? list.length + "개" : "";
     $("posts").innerHTML = list.length ? list.map(function (p) {
       var src = p.youtube || p.url || (p.file_name ? p.file_name + (p.file_size ? " · " + size(p.file_size) : "") : "");
-      return "<li>" + (p.kind === "photo" && p.file_path ? '<img class="th" src="' + esc(pubUrl(thumbOf(p.file_path))) + '" alt="" loading="lazy">' : "") +
-        '<div><b>' + esc(p.title) + '</b><span class="meta">' + esc([p.date, p.cat, src].filter(Boolean).join(" · ")) + "</span></div>" +
+      return "<li>" + (p.kind === "photo" && p.file_path ? '<label class="pick"><input type="checkbox" data-id="' + esc(p.id) + '"' + (PICK[p.id] ? " checked" : "") + ' aria-label="' + esc(p.title) + ' 고르기"><img class="th" src="' + esc(pubUrl(thumbOf(p.file_path))) + '" alt="" loading="lazy"></label>' : "") +
+        '<div><b>' + esc(p.title) + '</b><span class="meta">' + esc([p.date, p.kind === "photo" ? (p.cat || "수양관 안 정함") : p.cat, src].filter(Boolean).join(" · ")) + "</span></div>" +
         '<span class="acts"><button type="button" class="edit" data-id="' + esc(p.id) + '">편집</button>' +
         '<button type="button" class="del" data-id="' + esc(p.id) + '">삭제</button></span></li>';
     }).join("") : '<li class="empty">아직 올린 글이 없습니다.</li>';
@@ -100,6 +124,7 @@
   function startEdit(p) {
     EDIT = p;
     $("ptitle").value = p.title || ""; $("pcat").value = p.cat || ""; $("pdate").value = p.date || today();
+    $("psite").value = p.kind === "photo" ? (placeOf(p) || (p.cat ? OTHER : "")) : "";
     $("pdesc").value = p.description || ""; $("pyt").value = p.youtube || ""; $("purl").value = p.url || ""; $("pfile").value = "";
     $("curFile").textContent = p.file_name ? "지금 파일: " + p.file_name + " — 새 파일을 고르면 바뀝니다." : "";
     $("psave").textContent = "고친 내용 저장"; $("pcancel").hidden = false; $("perr").textContent = ""; msg("");
@@ -112,6 +137,36 @@
     setKind(KIND);
   }
   $("pcancel").onclick = endEdit;
+
+  // 사진 여러 장의 수양관을 한 번에 정하기
+  function showPick(total) {
+    var n = Object.keys(PICK).length;
+    $("psel").textContent = "고른 사진 " + n + "장";
+    $("pall").checked = total > 0 && n === total;
+    $("pmoveBtn").disabled = !n;
+  }
+  $("pview").onchange = function () { VIEW = this.value; PICK = {}; drawList(); };
+  $("posts").addEventListener("change", function (e) {
+    var c = e.target.closest(".pick input"); if (!c) return;
+    if (c.checked) PICK[c.getAttribute("data-id")] = 1; else delete PICK[c.getAttribute("data-id")];
+    showPick($("posts").querySelectorAll(".pick input").length);
+  });
+  $("pall").onchange = function () {
+    var on = this.checked; PICK = {};
+    $("posts").querySelectorAll(".pick input").forEach(function (c) { c.checked = on; if (on) PICK[c.getAttribute("data-id")] = 1; });
+    showPick($("posts").querySelectorAll(".pick input").length);
+  };
+  $("pmoveBtn").onclick = async function () {
+    var ids = Object.keys(PICK), to = $("pmove").value, b = this;
+    if (!ids.length) return;
+    b.disabled = true; b.textContent = "옮기는 중…";
+    var r = await sb.from("me_posts").update({ cat: to }).in("id", ids).select("id");
+    b.textContent = "고른 사진을 이 수양관으로";
+    if (r.error || !(r.data || []).length) { b.disabled = false; alert("옮기지 못했습니다: " + (r.error ? r.error.message : "저장 권한이 없습니다.")); return; }
+    PICK = {};
+    await load();
+    msg("사진 " + r.data.length + "장을 '" + to + "'(으)로 정했습니다. 홈페이지에 바로 반영됩니다.");
+  };
 
   $("posts").onclick = async function (e) {
     var ed = e.target.closest(".edit");
@@ -205,8 +260,9 @@
     if (bad.length) return err("사진 파일이 아닙니다: " + bad.map(function (f) { return f.name; }).join(", "));
     if (!files.length && !old) return err("올릴 사진을 골라 주세요. (여러 장을 한 번에 고를 수 있습니다)");
     if (old && files.length > 1) return err("고칠 때는 사진을 한 장만 고를 수 있습니다.");
+    if (!$("psite").value) { $("psite").focus(); return err("어느 수양관 사진인지 골라 주세요."); }
     var btn = $("psave"); btn.disabled = true;
-    var base = { kind: "photo", cat: $("pcat").value.trim() || null, date: $("pdate").value || today(), description: $("pdesc").value.trim() || null, youtube: null, url: null };
+    var base = { kind: "photo", cat: $("psite").value, date: $("pdate").value || today(), description: $("pdesc").value.trim() || null, youtube: null, url: null };
     var typed = $("ptitle").value.trim(), done = 0, fails = [];
     try {
       var s = (await sb.auth.getSession()).data.session;
@@ -242,7 +298,7 @@
       if (!fails.length) { if (old) endEdit(); else clearForm(); }
       await load();
       if (fails.length) err("올리지 못한 사진: " + fails.join(", "));
-      if (done) msg(old ? "고쳤습니다. 홈페이지에 바로 반영됩니다." : "사진 " + done + "장을 올렸습니다. 홈페이지 사진 전시실에 바로 보입니다.");
+      if (done) msg(old ? "고쳤습니다. 홈페이지에 바로 반영됩니다." : "사진 " + done + "장을 '" + base.cat + "' 전시실에 올렸습니다. 홈페이지에 바로 보입니다.");
     } catch (ex) {
       err("저장하지 못했습니다: " + (ex.message || ex));
     } finally {

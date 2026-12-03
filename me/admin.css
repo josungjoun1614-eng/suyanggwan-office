@@ -5,6 +5,14 @@
 .adm h2{font-size:22px;font-weight:800;margin-bottom:16px}
 .box{display:grid;gap:14px;margin-top:24px;padding:24px;border:1px solid var(--line);border-radius:16px;background:var(--bg)}
 .box label{display:grid;gap:6px;font-weight:700;font-size:15px}
+.box select{font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px;min-height:46px;width:100%}
+.box select:focus{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
+.bulkrow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.bulkrow select{width:auto;flex:1 1 200px}
+.box label.chk{display:flex;align-items:center;gap:8px;font-weight:700;min-height:40px;cursor:pointer}
+.box .chk input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--acc)}
+.pick{position:relative;display:block;cursor:pointer}
+.pick input{position:absolute;top:4px;left:4px;width:22px;height:22px;margin:0;accent-color:var(--acc);cursor:pointer}
 .box input,.box textarea{font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px;width:100%}
 .box input:focus,.box textarea:focus{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
 .box input[type=file]{padding:9px}

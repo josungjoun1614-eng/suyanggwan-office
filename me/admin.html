@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#ff4a1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="admin.css">
+<link rel="stylesheet" href="style.css?v=202612031800">
+<link rel="stylesheet" href="admin.css?v=202612031800">
 </head>
 <body>
 <header class="top">
@@ -60,7 +60,8 @@
       <h2 id="ftitle">홍보 영상 올리기</h2>
       <label>제목 *<input id="ptitle" maxlength="200" required></label>
       <div class="row">
-        <label>분류<input id="pcat" maxlength="40" list="catlist" placeholder="예: 소개, 시공, 양식"></label>
+        <label id="psiteL" hidden>수양관 *<select id="psite"></select></label>
+        <label id="pcatL">분류<input id="pcat" maxlength="40" list="catlist" placeholder="예: 소개, 시공, 양식"></label>
         <label>날짜<input id="pdate" type="date" required></label>
       </div>
       <datalist id="catlist"></datalist>
@@ -85,6 +86,17 @@
     </form>
 
     <h2 class="listh">올린 글 <span class="note" id="cnt"></span></h2>
+    <div class="bulk box" id="bulk" hidden>
+      <label>보기<select id="pview"></select></label>
+      <div class="bulkrow">
+        <label class="chk"><input type="checkbox" id="pall"> 모두 고르기</label>
+        <span class="note" id="psel">고른 사진 0장</span>
+      </div>
+      <div class="bulkrow">
+        <select id="pmove" aria-label="옮길 수양관"></select>
+        <button class="btn pri" type="button" id="pmoveBtn">고른 사진을 이 수양관으로</button>
+      </div>
+    </div>
     <ul class="posts" id="posts"></ul>
   </section>
 
@@ -92,7 +104,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="../config.js"></script>
-<script src="admin.js"></script>
+<script src="../config.js?v=202612031800"></script>
+<script src="site.js?v=202612031800"></script>
+<script src="admin.js?v=202612031800"></script>
 </body>
 </html>

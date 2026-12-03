@@ -78,16 +78,44 @@
     b.replaceWith(f);
   });
 
-  // 사진 전시실: 미리보기 격자 + 크게 보기(앞뒤 넘기기, 키보드 ←→, 휴대폰 밀기)
-  var shown = [], at = 0, lb = $("lb");
-  var setPhotos = filtered("phoCats", function (list) {
-    shown = list;
-    $("phoList").innerHTML = list.length ? list.map(function (p, i) {
-      return '<button type="button" class="ph" data-i="' + i + '" aria-label="' + esc(p.title) + ' 크게 보기">' +
-        '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' +
-        '<span class="cap">' + esc(p.title) + "</span></button>";
-    }).join("") : '<p class="empty">' + todo("사진이 준비되면 이곳에 전시합니다.") + "</p>";
-  });
+  // 사진 전시실: 수양관별 앨범 → 앨범을 열면 미리보기 격자 + 크게 보기(앞뒤 넘기기, 키보드 ←→, 휴대폰 밀기)
+  // 주소 끝이 #gallery/수양관이름 이면 그 앨범이 바로 열립니다 (링크로 보내기 좋음).
+  var PLACES = S.places || [], OTHER = "기타 사진";
+  var allPho = [], album = null, shown = [], at = 0, lb = $("lb");
+  var placeOf = function (p) { return PLACES.indexOf(p.cat) >= 0 ? p.cat : OTHER; };
+  var drawGallery = function () {
+    if (album) {
+      shown = allPho.filter(function (p) { return placeOf(p) === album; });
+      $("phoHead").innerHTML = '<a class="back" href="#gallery">← 수양관 목록</a><h3>' + esc(album) + '</h3><span class="note">' + shown.length + "장</span>";
+      $("phoList").className = "pgrid";
+      $("phoList").innerHTML = shown.length ? shown.map(function (p, i) {
+        return '<button type="button" class="ph" data-i="' + i + '" aria-label="' + esc(p.title) + ' 크게 보기">' +
+          '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' +
+          '<span class="cap">' + esc(p.title) + "</span></button>";
+      }).join("") : '<p class="empty">' + todo("이 수양관 사진이 준비되면 이곳에 전시합니다.") + "</p>";
+      return;
+    }
+    shown = [];
+    $("phoHead").innerHTML = '<p class="note">수양관을 누르면 그곳 사진만 모아 볼 수 있습니다.</p>';
+    $("phoList").className = "agrid";
+    var names = PLACES.slice();
+    if (allPho.some(function (p) { return placeOf(p) === OTHER; })) names.push(OTHER);
+    $("phoList").innerHTML = names.map(function (n) {
+      var list = allPho.filter(function (p) { return placeOf(p) === n; }), c = list[0];
+      return '<a class="alb' + (list.length ? "" : " none") + '" href="#gallery/' + encodeURIComponent(n) + '">' +
+        (c ? '<img src="' + esc(safeUrl(c.thumb || c.src)) + '" alt="" loading="lazy" decoding="async">' : '<span class="ph0" aria-hidden="true"></span>') +
+        '<span class="acap"><b>' + esc(n) + '</b><span class="num">' + (list.length ? list.length + "장" : "준비 중") + "</span></span></a>";
+    }).join("");
+  };
+  var setPhotos = function (list) { allPho = list.slice().sort(byDate); drawGallery(); };
+  var route = function (scroll) {
+    var m = /^#gallery\/(.+)$/.exec(location.hash), n = null;
+    if (m) { try { n = decodeURIComponent(m[1]); } catch (e) {} }
+    if (n && PLACES.indexOf(n) < 0 && n !== OTHER) n = null;
+    album = n; drawGallery();
+    if (scroll && m) $("gallery").scrollIntoView();
+  };
+  addEventListener("hashchange", function () { var was = album; route(false); if (album || was) $("gallery").scrollIntoView(); });
   var openAt = function (i) {
     if (!shown.length) return;
     at = (i + shown.length) % shown.length;
@@ -127,7 +155,7 @@
   });
 
   var baseVids = S.videos || [], baseLib = S.library || [], basePho = S.photos || [];
-  setVids(baseVids); setLib(baseLib); setPhotos(basePho);
+  setVids(baseVids); setLib(baseLib); setPhotos(basePho); route(true);
 
   // 관리자가 올린 글(Supabase me_posts)을 더한다. 실패해도 site.js 내용은 그대로 보인다.
   var C = window.OW_CONFIG;
