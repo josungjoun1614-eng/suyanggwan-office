@@ -1,8 +1,9 @@
-// 맨 위 배경: 움직이는 우주 (별 · 성운 · 행성 · 별똥별)
-(function () {
-  const cv = document.getElementById("space");
-  if (!cv || !cv.getContext) return;
+// 움직이는 우주 배경 (별 · 성운 · 행성 · 별똥별) — <canvas class="space"> 마다 그립니다.
+// data-planet="0" 이면 행성 없이 별과 성운만 그립니다.
+document.querySelectorAll("canvas.space").forEach(function (cv) {
+  if (!cv.getContext) return;
   const cx = cv.getContext("2d");
+  const withPlanet = cv.dataset.planet !== "0";
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let W = 0, H = 0, D = 1, stars = [], dust = [], shoots = [], run = true, last = 0, t0 = performance.now();
 
@@ -84,7 +85,7 @@
       if (s.z > .85) { cx.fillStyle = `rgba(${s.c},${a * .15})`; cx.beginPath(); cx.arc(s.x, s.y, r * 4, 0, 7); cx.fill(); }
     }
     cx.globalCompositeOperation = "source-over";
-    planet(t);
+    if (withPlanet) planet(t);
     // 별똥별
     cx.globalCompositeOperation = "lighter";
     if (!still && Math.random() < .006 && shoots.length < 2)
@@ -114,4 +115,4 @@
   new IntersectionObserver(e => { e[0].isIntersecting && !document.hidden ? start() : (run = false); }).observe(cv);
   document.addEventListener("visibilitychange", () => document.hidden ? (run = false) : start());
   requestAnimationFrame(loop);
-})();
+});

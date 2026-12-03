@@ -27,7 +27,10 @@ nav a:hover{color:var(--ink)}
 @media(max-width:720px){.bar{flex-wrap:wrap;gap:0;padding-top:8px}.brand .logo{height:30px}nav{width:100%;margin:0 -12px}}
 
 .hero{position:relative;isolation:isolate;overflow:hidden;color:#f5f2ff;padding:clamp(72px,14vw,160px) 0 clamp(56px,10vw,120px);background:radial-gradient(140% 100% at 50% 120%,#1a1040,transparent 60%),#05060f}
-.hero canvas{position:absolute;inset:0;width:100%;height:100%;z-index:-1;display:block}
+canvas.space{position:absolute;inset:0;width:100%;height:100%;z-index:-1;display:block}
+.spacebox{position:relative;isolation:isolate;overflow:hidden;color:#f5f2ff;border-bottom:0;background:radial-gradient(120% 90% at 0 0,#1a1040,transparent 60%),#05060f}
+.spacebox .big{text-shadow:0 2px 18px rgba(5,6,15,.9)}
+.spacebox .stats span{color:#c9c4dc}
 .hero .lead{color:#c9c4dc}
 .hero h1,.hero .lead{text-shadow:0 2px 24px rgba(5,6,15,.8)}
 .hero .btn:not(.pri){border-color:rgba(255,255,255,.35);background:rgba(5,6,15,.35);backdrop-filter:blur(4px)}

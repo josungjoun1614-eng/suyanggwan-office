@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#ff4a1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612031600">
+<link rel="stylesheet" href="style.css?v=202612031700">
 </head>
 <body>
 <header class="top">
@@ -46,7 +46,7 @@
 
 <main id="top">
   <section class="hero">
-    <canvas id="space" aria-hidden="true"></canvas>
+    <canvas class="space" id="space" aria-hidden="true"></canvas>
     <div class="wrap">
       <p class="eyebrow" id="role"></p>
       <h1 id="name"></h1>
@@ -58,8 +58,9 @@
     </div>
   </section>
 
-  <section id="about" class="wrap sec">
-    <div class="split">
+  <section id="about" class="sec spacebox">
+    <canvas class="space" data-planet="0" aria-hidden="true"></canvas>
+    <div class="wrap split">
       <h2>소개</h2>
       <div>
         <p class="big" id="intro"></p>
@@ -134,9 +135,9 @@
   </div>
 </footer>
 
-<script src="../config.js?v=202612031600"></script>
-<script src="site.js?v=202612031600"></script>
-<script src="main.js?v=202612031600"></script>
-<script src="space.js?v=202612031600"></script>
+<script src="../config.js?v=202612031700"></script>
+<script src="site.js?v=202612031700"></script>
+<script src="main.js?v=202612031700"></script>
+<script src="space.js?v=202612031700"></script>
 </body>
 </html>
