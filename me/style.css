@@ -216,3 +216,19 @@ a.card{text-decoration:none;color:inherit}
 .lbn.prev{left:12px}.lbn.next{right:12px}
 .lbc{position:absolute;top:24px;left:20px;color:#cfc8c0;font-size:16px}
 @media(max-width:560px){.lb figure{padding:60px 12px 20px}.lbn{top:auto;bottom:18px;margin:0;width:46px;height:46px}.lb img{max-height:calc(100dvh - 210px)}}
+
+/* 자료실 · 연락처 · 맨 아래: 흐르는 LED 빛 */
+:root{--led:linear-gradient(90deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#7a5cff,#ff00d4,#ff004c);--led-deep:linear-gradient(90deg,#e0003c,#e05a00,#c79a00,#00a85a,#0090c8,#5b3dff,#c800a8,#e0003c)}
+#library.sec,#contact.sec{border-bottom:0;background:var(--led) 0 100%/200% 2px repeat-x;animation:ledbottom 5s linear infinite}
+#library .lib{border-bottom:0;background:var(--led) 0 100%/200% 2px repeat-x;animation:ledbottom 4s linear infinite reverse}
+#library .lib li{border-top:0;background:var(--led) 0 0/200% 2px repeat-x;animation:ledflow 4s linear infinite}
+#library .lib li:nth-child(even){animation-direction:reverse}
+#library h2,#contact h2{background:var(--led-deep);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ledflow 6s linear infinite}
+#contact dd a{position:relative;text-decoration:none;background:var(--led-deep);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ledflow 6s linear infinite}
+#contact dd a::after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:2px;border-radius:2px;background:var(--led);background-size:200% 100%;box-shadow:0 0 8px rgba(122,92,255,.5);animation:ledflow 3s linear infinite}
+#contact dd:nth-child(4) a,#contact dd:nth-child(4) a::after{animation-delay:-1s}#contact dd:nth-child(6) a,#contact dd:nth-child(6) a::after{animation-delay:-2s}
+#contact dd a:hover::after{height:3px;box-shadow:0 0 14px rgba(0,200,255,.8)}
+.foot #footName{background:var(--led-deep);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;font-weight:700;animation:ledflow 6s linear infinite}
+.foot .footlinks a:hover{color:transparent;background:var(--led-deep);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:ledflow 2s linear infinite}
+@keyframes ledbottom{to{background-position:-200% 100%}}
+@media(prefers-reduced-motion:reduce){#library.sec,#contact.sec,#library .lib,#library .lib li,#library h2,#contact h2,#contact dd a,#contact dd a::after,.foot #footName,.foot .footlinks a:hover{animation:none}}
