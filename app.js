@@ -68,7 +68,7 @@ async function adminCall(body) {
 function showLogin(msg = '') {
   ME = null; document.body.classList.add('out'); $('#who').innerHTML = '';
   $('#orgName').textContent = '수양관 사무 자동화';
-  M().innerHTML = `<div class="login"><h2>로그인</h2><p class="note">삼봉리 · 안산 · 몽산포 · 덕정 · 충주 · 청풍</p>
+  M().innerHTML = `<div class="login"><h2>로그인</h2><p class="note">삼봉리 · 안산 · 몽산포 · 덕정 · 충주 · 청풍 · 한라</p>
     <form id="lf"><label class="f" for="lid">아이디<input id="lid" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
     <label class="f" for="lpw">비밀번호<input id="lpw" type="password" autocomplete="current-password" required></label>
     <p class="err" id="lerr">${esc(msg)}</p><button class="pri" type="submit">로그인</button></form>
