@@ -150,11 +150,30 @@
     } });
   var setPhotos = PHO.set;
   var route = function (scroll) { PHO.route(scroll); VID.route(scroll); };
+  // 자동 넘김(슬라이드 쇼): 사진을 열면 4초마다 다음 사진으로 넘어가고 끝나면 처음으로 돌아간다.
+  var DELAY = 4000, play = false, tmr = null;
+  var arm = function () {
+    clearTimeout(tmr);
+    var bar = $("lbBar").firstElementChild, on = play && lb.open && shown.length > 1;
+    $("lbBar").hidden = !on; bar.style.animation = "none";
+    if (!on) return;
+    void bar.offsetWidth; bar.style.animation = "lbprog " + DELAY + "ms linear forwards";
+    tmr = setTimeout(function () { openAt(at + 1); }, DELAY);
+  };
+  var setPlay = function (v) {
+    play = !!v; var b = $("lbPlay");
+    b.textContent = play ? "❚❚ 일시정지" : "▶ 자동 넘김";
+    b.setAttribute("aria-pressed", play ? "true" : "false");
+    b.hidden = shown.length < 2; arm();
+  };
+  $("lbImg").onload = $("lbImg").onerror = function () { if (lb.open) arm(); }; // 사진이 다 뜬 뒤부터 시간을 잰다
   var openAt = function (i) {
     if (!shown.length) return;
     at = (i + shown.length) % shown.length;
     var p = shown[at];
+    clearTimeout(tmr);
     $("lbImg").src = safeUrl(p.src); $("lbImg").alt = p.title || "";
+    if (shown.length > 1) { var nx = new Image(); nx.src = safeUrl(shown[(at + 1) % shown.length].src); } // 다음 사진 미리 받기
     $("lbTitle").textContent = p.title || "";
     $("lbMeta").textContent = [p.cat, p.date].filter(Boolean).join(" · ");
     $("lbDesc").textContent = p.desc || "";
@@ -162,13 +181,15 @@
     $("lbPrev").hidden = $("lbNext").hidden = shown.length < 2;
     if (!lb.open) { lb.showModal(); document.body.style.overflow = "hidden"; }
   };
-  lb.addEventListener("close", function () { document.body.style.overflow = ""; $("lbImg").removeAttribute("src"); });
-  $("phoList").addEventListener("click", function (e) { var b = e.target.closest(".ph"); if (b) openAt(+b.getAttribute("data-i")); });
+  lb.addEventListener("close", function () { clearTimeout(tmr); play = false; document.body.style.overflow = ""; $("lbImg").removeAttribute("src"); });
+  $("phoList").addEventListener("click", function (e) { var b = e.target.closest(".ph"); if (b) { openAt(+b.getAttribute("data-i")); setPlay(true); } });
+  $("lbPlay").onclick = function () { setPlay(!play); };
   $("lbClose").onclick = function () { lb.close(); };
   $("lbPrev").onclick = function () { openAt(at - 1); };
   $("lbNext").onclick = function () { openAt(at + 1); };
   lb.addEventListener("click", function (e) { if (e.target === lb) lb.close(); }); // 바깥(어두운 곳) 누르면 닫기
-  lb.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") openAt(at - 1); if (e.key === "ArrowRight") openAt(at + 1); });
+  lb.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") openAt(at - 1); if (e.key === "ArrowRight") openAt(at + 1); if (e.key === " " && e.target === lb) { e.preventDefault(); setPlay(!play); } });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) clearTimeout(tmr); else if (lb.open) arm(); });
   var sx = null;
   lb.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; }, { passive: true });
   lb.addEventListener("touchend", function (e) {

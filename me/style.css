@@ -303,3 +303,9 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 /* 첫 화면 큰 제목: LED 색이 흐르는 파장 */
 .hero h1{background:linear-gradient(90deg,#ff6b8f,#ffb066,#fff07a,#7dffb6,#6fe3ff,#a99bff,#ff8be8,#ff6b8f);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px rgba(169,155,255,.45)) drop-shadow(0 2px 14px rgba(5,6,15,.8));animation:ledflow 6s linear infinite}
 @media(prefers-reduced-motion:reduce){.hero h1{animation:none}}
+/* 사진 자동 넘김 */
+.lb .lbp{top:14px;right:68px;height:44px;padding:0 18px;font-size:14px;font-weight:700;letter-spacing:.02em}
+.lbbar{position:absolute;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.12)}
+.lbbar[hidden]{display:none}
+.lbbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#7a5cff,#ff00d4);box-shadow:0 0 8px rgba(122,92,255,.6)}
+@keyframes lbprog{from{width:0}to{width:100%}}
