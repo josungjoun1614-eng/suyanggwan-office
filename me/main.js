@@ -15,8 +15,19 @@
   $("year").textContent = new Date().getFullYear();
 
   $("workList").innerHTML = S.work.map(function (w) {
-    return "<li><b>" + esc(w[0]) + "</b><p>" + esc(w[1]) + "</p></li>";
+    return '<li><span class="shine" aria-hidden="true"></span><b>' + esc(w[0]) + "</b><p>" + esc(w[1]) + "</p></li>";
   }).join("");
+  // 홀로그램 카드: 마우스를 따라 살짝 기울어짐
+  if (matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) {
+    $("workList").addEventListener("pointermove", function (e) {
+      var li = e.target.closest("li"); if (!li) return;
+      var r = li.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - .5, y = (e.clientY - r.top) / r.height - .5;
+      li.style.setProperty("--ry", (x * 14).toFixed(1) + "deg"); li.style.setProperty("--rx", (-y * 14).toFixed(1) + "deg");
+    });
+    $("workList").addEventListener("pointerout", function (e) {
+      var li = e.target.closest("li"); if (li && !li.contains(e.relatedTarget)) { li.style.removeProperty("--rx"); li.style.removeProperty("--ry"); }
+    });
+  }
 
   $("projList").innerHTML = S.projects.map(function (p, i) {
     return '<a class="card" href="' + esc(p.url) + '" target="_blank" rel="noopener">' +
