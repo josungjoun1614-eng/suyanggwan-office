@@ -293,6 +293,7 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 .howbox h3{font-size:22px;font-weight:800;margin:0 0 12px}
 .howbox p{margin:12px 0 4px}
 .howbox ol{margin:0;padding-left:22px;line-height:1.7}
+.howbox .hownote{margin-top:14px;padding:10px 12px;border-radius:10px;background:#fff4ef;font-size:14px;line-height:1.6;color:#7a3a22}
 /* 소개: LED 색이 흐르는 글자 (어두운 우주 배경에 맞춰 밝은 색) */
 #about{--led-soft:linear-gradient(90deg,#ff6b8f,#ffb066,#fff07a,#7dffb6,#6fe3ff,#a99bff,#ff8be8,#ff6b8f)}
 #about h2,#about .big,#about .stats b{background:var(--led-soft);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ledflow 7s linear infinite}
