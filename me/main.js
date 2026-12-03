@@ -4,7 +4,7 @@
   var todo = function (t) { return '<span class="todo">' + (t || "준비 중") + "</span>"; };
   var name = S.name || "이름";
 
-  document.title = (S.name ? S.name + " · " : "") + "개인 홈페이지";
+  document.title = (S.name ? S.name + " · " : "") + "성락교회 수양관";
   $("brandName").textContent = name;
   $("footName").textContent = name;
   $("name").innerHTML = S.name ? esc(S.name) : todo("이름 (준비 중)");
