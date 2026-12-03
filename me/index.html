@@ -11,7 +11,7 @@
 <meta name="theme-color" content="#ff4a1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612032300">
+<link rel="stylesheet" href="style.css?v=202612040000">
 </head>
 <body>
 <header class="top">
@@ -103,6 +103,16 @@
     <span class="lbc num" id="lbCount"></span>
   </dialog>
 
+  <dialog class="fv" id="fv" aria-labelledby="fvTitle">
+    <div class="fvbar">
+      <b id="fvTitle"></b>
+      <a class="fvbtn" id="fvOpen" href="#" target="_blank" rel="noopener">새 창 ↗</a>
+      <a class="fvbtn" id="fvDl" href="#">내려받기 ↓</a>
+      <button type="button" class="fvbtn" id="fvClose" aria-label="닫기">✕</button>
+    </div>
+    <div class="fvbody" id="fvBody"></div>
+  </dialog>
+
   <section id="videos" class="wrap sec">
     <div class="libhead">
       <h2>홍보 영상</h2>
@@ -137,9 +147,9 @@
   </div>
 </footer>
 
-<script src="../config.js?v=202612032300"></script>
-<script src="site.js?v=202612032300"></script>
-<script src="main.js?v=202612032300"></script>
-<script src="space.js?v=202612032300"></script>
+<script src="../config.js?v=202612040000"></script>
+<script src="site.js?v=202612040000"></script>
+<script src="main.js?v=202612040000"></script>
+<script src="space.js?v=202612040000"></script>
 </body>
 </html>

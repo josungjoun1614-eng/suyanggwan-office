@@ -154,6 +154,25 @@ a.card{text-decoration:none;color:inherit}
 .lib li.empty{display:block;color:var(--mute)}
 .dl{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;text-decoration:none;font-weight:700;font-size:15px;white-space:nowrap}
 .dl:hover{border-color:var(--acc);color:var(--acc)}
+.dls{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.dl.see{border-color:var(--acc);color:var(--acc)}
+.dl.see:hover{background:var(--acc);color:#fff}
+@media(max-width:560px){.dls{justify-content:flex-start}}
+/* 자료 보기 창 */
+.fv{width:min(1100px,96vw);height:min(92vh,1000px);max-width:none;max-height:none;padding:0;border:0;border-radius:16px;overflow:hidden;background:#111;color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.fv[open]{display:flex;flex-direction:column}
+.fv::backdrop{background:rgba(5,6,15,.8);backdrop-filter:blur(4px)}
+.fvbar{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 18px;background:#05060f;position:relative}
+.fvbar::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--led);background-size:200% 100%;animation:ledflow 4s linear infinite}
+.fvbar b{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fvbtn{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:1px solid rgba(255,255,255,.25);border-radius:999px;background:transparent;color:#fff;font:inherit;font-size:14px;font-weight:700;text-decoration:none;cursor:pointer;white-space:nowrap}
+.fvbtn:hover{border-color:#fff}
+.fvbody{flex:1;min-height:0;display:grid;place-items:center;background:#1a1a1a}
+.fvbody iframe{width:100%;height:100%;border:0;background:#fff}
+.fvbody img,.fvbody video{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.fvbody audio{width:min(520px,90%)}
+@media(max-width:560px){.fv{width:100vw;height:100dvh;border-radius:0}.fvbar b{font-size:14px}#fvOpen{display:none}}
 .dl .tag{font:800 12px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:.08em;color:var(--acc)}
 @media(max-width:560px){.lib li{grid-template-columns:1fr;gap:6px}.dl{justify-self:start;margin-top:6px}}
 /* 홍보 영상 */

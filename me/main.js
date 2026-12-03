@@ -177,16 +177,49 @@
   });
 
   var ext = function (d) { var m = /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(d.name || d.file || ""); return m ? m[1].toUpperCase() : (d.url ? "링크" : ""); };
+  // 자료를 화면에서 바로 보기: PDF·사진·영상·글은 그대로, 한글이 아닌 오피스 문서(워드·엑셀·파워포인트)는 마이크로소프트 보기로.
+  var viewKind = function (d) {
+    if (!d.file) return "";
+    var e = ext(d).toLowerCase(), src = d.view || d.file;
+    if (e === "pdf") return "pdf";
+    if (/^(jpe?g|png|gif|webp|svg)$/.test(e)) return "img";
+    if (/^(mp4|webm)$/.test(e)) return "video";
+    if (/^(mp3|m4a|wav|ogg)$/.test(e)) return "audio";
+    if (e === "txt") return "pdf";
+    if (/^(docx?|xlsx?|pptx?)$/.test(e) && /^https:\/\//.test(src)) return "office";
+    return "";
+  };
+  var libShown = [], fv = $("fv");
   var setLib = filtered("libCats", function (list) {
-    $("libList").innerHTML = list.length ? list.map(function (d) {
-      var isFile = !!d.file, href = safeUrl(d.file || d.url);
+    libShown = list;
+    $("libList").innerHTML = list.length ? list.map(function (d, i) {
+      var isFile = !!d.file, href = safeUrl(d.file || d.url), vk = viewKind(d);
       return "<li><time class=\"num\">" + esc(d.date || "") + "</time><div>" +
         (d.cat ? '<span class="region">' + esc(d.cat) + "</span>" : "") +
         "<b>" + esc(d.title) + "</b>" + (d.desc ? "<p>" + esc(d.desc) + "</p>" : "") + "</div>" +
+        '<span class="dls">' + (vk ? '<button type="button" class="dl see" data-i="' + i + '">보기</button>' : "") +
         '<a class="dl" href="' + esc(href) + '"' + (isFile ? ' download="' + esc(d.name || "") + '"' : ' target="_blank" rel="noopener"') + ">" +
-        (ext(d) ? '<span class="tag">' + esc(ext(d)) + "</span>" : "") + (isFile ? "내려받기 ↓" : "열기 ↗") + "</a></li>";
+        (ext(d) ? '<span class="tag">' + esc(ext(d)) + "</span>" : "") + (isFile ? "내려받기 ↓" : "열기 ↗") + "</a></span></li>";
     }).join("") : '<li class="empty">' + todo("올릴 자료가 생기면 이곳에 정리합니다.") + "</li>";
   });
+  $("libList").addEventListener("click", function (e) {
+    var b = e.target.closest(".see"); if (!b) return;
+    var d = libShown[+b.getAttribute("data-i")]; if (!d) return;
+    var src = safeUrl(d.view || d.file), vk = viewKind(d), body;
+    if (vk === "img") body = '<img src="' + esc(src) + '" alt="' + esc(d.title) + '">';
+    else if (vk === "video") body = '<video controls autoplay playsinline src="' + esc(src) + '"></video>';
+    else if (vk === "audio") body = '<audio controls autoplay src="' + esc(src) + '"></audio>';
+    else if (vk === "office") body = '<iframe title="' + esc(d.title) + '" src="https://view.officeapps.live.com/op/embed.aspx?src=' + encodeURIComponent(src) + '"></iframe>';
+    else body = '<iframe title="' + esc(d.title) + '" src="' + esc(src) + '"></iframe>';
+    $("fvTitle").textContent = d.title || "";
+    $("fvBody").innerHTML = body;
+    $("fvOpen").href = src;
+    $("fvDl").href = safeUrl(d.file); $("fvDl").setAttribute("download", d.name || "");
+    fv.showModal(); document.body.style.overflow = "hidden";
+  });
+  $("fvClose").onclick = function () { fv.close(); };
+  fv.addEventListener("click", function (e) { if (e.target === fv) fv.close(); });
+  fv.addEventListener("close", function () { if (fv.open) return; $("fvBody").innerHTML = ""; document.body.style.overflow = ""; }); // 바로 다른 자료를 열었으면 지우지 않음
 
   var baseVids = S.videos || [], baseLib = S.library || [], basePho = S.photos || [];
   setVids(baseVids); setLib(baseLib); setPhotos(basePho); route(true);
@@ -206,6 +239,7 @@
         setVids(baseVids.concat(rows.filter(function (r) { return r.kind === "video"; }).map(map)));
         setLib(baseLib.concat(rows.filter(function (r) { return r.kind === "file"; }).map(function (r) {
           var d = map(r);
+          d.view = d.file; // 화면에서 바로 보기용 주소
           if (d.file) d.file += "?download=" + encodeURIComponent(r.file_name || ""); // 원래 파일 이름으로 내려받기
           return d;
         })));
