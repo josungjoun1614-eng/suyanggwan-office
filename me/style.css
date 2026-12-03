@@ -281,3 +281,4 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 .lg .btn:disabled{opacity:.6;cursor:wait}
 .lg .lgx{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--mute);font-size:18px;cursor:pointer}
 .lg .lgx:hover{background:var(--soft);color:var(--ink)}
+.adminonly{display:inline-block;margin-left:6px;padding:1px 8px;border:1px solid var(--line);border-radius:999px;font-size:12px;color:var(--mute);vertical-align:middle}

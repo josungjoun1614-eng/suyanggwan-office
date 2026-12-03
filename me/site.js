@@ -52,6 +52,6 @@ window.SITE = {
 
   // 연락처 (비워 두면 표시되지 않음)
   email: "joun1614@naver.com",
-  phone: "010-8642-8553",
-  github: "https://github.com/josungjoun1614-eng"
+  phone: "010-8642-8553"
+  // GitHub 주소는 관리자만 보도록 Supabase 표 me_admin_info에 있습니다 (여기 적으면 누구나 보게 됩니다)
 };

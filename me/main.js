@@ -213,7 +213,7 @@
   var showWho = function () {
     var t = getTok();
     $("libWho").innerHTML = t ? "<span>" + esc(t.id) + " 로그인됨</span><button type=\"button\" id=\"libOut\">로그아웃</button>" : "";
-    if (t) $("libOut").onclick = function () { sessionStorage.removeItem(KEYS); showWho(); };
+    if (t) $("libOut").onclick = function () { sessionStorage.removeItem(KEYS); showWho(); adminInfo(); };
   };
   var signed = async function (d, t) {
     var path = d.priv.split("/").map(encodeURIComponent).join("/");
@@ -253,7 +253,7 @@
       var j = await r.json().catch(function () { return {}; });
       if (!r.ok || !j.access_token) { $("lgErr").textContent = /banned/i.test(j.msg || j.error_description || j.message || "") ? "사용이 중지된 계정입니다." : "아이디 또는 비밀번호가 맞지 않습니다."; return; }
       sessionStorage.setItem(KEYS, JSON.stringify({ id: id.split("@")[0], tok: j.access_token, exp: j.expires_at || (Date.now() / 1000 + (j.expires_in || 3600)) }));
-      $("lgPw").value = ""; lg.close(); showWho();
+      $("lgPw").value = ""; lg.close(); showWho(); adminInfo();
       var f = lgWant; lgWant = null; if (f) f();
     } catch (ex) { $("lgErr").textContent = "연결하지 못했습니다. 잠시 뒤 다시 해 주세요."; }
     finally { btn.disabled = false; btn.textContent = "로그인"; }
@@ -318,7 +318,38 @@
   var rows = [];
   if (S.email) rows.push("<dt>이메일</dt><dd><a href=\"mailto:" + esc(S.email) + "\">" + esc(S.email) + "</a></dd>");
   if (S.phone) rows.push("<dt>전화</dt><dd><a href=\"tel:" + S.phone.replace(/[^0-9+]/g, "") + "\">" + esc(S.phone) + "</a></dd>");
-  if (S.github) rows.push("<dt>GitHub</dt><dd><a href=\"" + esc(S.github) + "\" target=\"_blank\" rel=\"noopener\">" + esc(S.github.replace(/^https?:\/\//, "")) + "</a></dd>");
-  if (!S.email && !S.phone && !S.github) rows.unshift("<dt>이메일</dt><dd>" + todo() + "</dd>");
+  if (!S.email && !S.phone) rows.unshift("<dt>이메일</dt><dd>" + todo() + "</dd>");
   $("contactInfo").innerHTML = rows.join("");
+  adminInfo();
+
+  // 관리자에게만: GitHub 주소는 Supabase 표 me_admin_info(관리자만 읽기)에서 가져온다.
+  // 관리 페이지나 자료실에서 관리자 계정으로 로그인해 있으면 연락처에 나타난다.
+  function adminTokens() {
+    var out = [], t = getTok(); if (t) out.push(t.tok);
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!/^sb-.*-auth-token$/.test(k)) continue;
+        var s = JSON.parse(localStorage.getItem(k) || "null");
+        if (s && s.access_token && (!s.expires_at || s.expires_at > Date.now() / 1000 + 30)) out.push(s.access_token);
+      }
+    } catch (x) {}
+    return out;
+  }
+  function adminInfo() {
+    var old = document.getElementById("ghRow"); if (old) { old.previousElementSibling.remove(); old.remove(); }
+    var toks = adminTokens(); if (!toks.length || !CF.url || !window.fetch) return;
+    (function next(i) {
+      if (i >= toks.length) return;
+      fetch(CF.url + "/rest/v1/me_admin_info?select=github&id=eq.1", { headers: { apikey: CF.key, Authorization: "Bearer " + toks[i] } })
+        .then(function (r) { return r.ok ? r.json() : []; })
+        .then(function (a) {
+          var g = a && a[0] && a[0].github;
+          if (!g || !/^https:\/\//.test(g)) return next(i + 1);
+          if (document.getElementById("ghRow")) return;
+          $("contactInfo").insertAdjacentHTML("beforeend", "<dt>GitHub</dt><dd id=\"ghRow\"><a href=\"" + esc(g) + "\" target=\"_blank\" rel=\"noopener\">" + esc(g.replace(/^https?:\/\//, "")) + "</a> <span class=\"adminonly\">관리자만 보임</span></dd>");
+        })
+        .catch(function () { next(i + 1); });
+    })(0);
+  }
 })();
