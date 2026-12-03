@@ -57,3 +57,4 @@
 
 .who{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:15px}
 .who button{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.posts li:has(.pickv){grid-template-columns:28px 1fr auto}.pickv input{position:static}@media(max-width:520px){.posts li:has(.pickv){grid-template-columns:28px 1fr}.posts li:has(.pickv) .acts{grid-column:2}}

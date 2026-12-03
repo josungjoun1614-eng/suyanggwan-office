@@ -69,8 +69,9 @@
   function setKind(k) {
     if (EDIT && EDIT.kind !== k) endEdit();
     KIND = k;
-    $("psiteL").hidden = k !== "photo"; $("pcatL").hidden = k === "photo";
-    $("bulk").hidden = k !== "photo";
+    var alb = k === "photo" || k === "video"; // 사진·영상은 수양관별로 전시된다
+    $("psiteL").hidden = !alb; $("pcatL").hidden = alb;
+    $("bulk").hidden = !alb;
     document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-k") === k)); });
     $("pf").setAttribute("data-kind", k);
     $("ftitle").textContent = EDIT ? "'" + EDIT.title + "' 고치기" : NAMES[k][0];
@@ -94,12 +95,13 @@
 
   function drawList() {
     var list = POSTS.filter(function (p) { return p.kind === KIND; });
-    if (KIND === "photo") {
+    if (KIND === "photo" || KIND === "video") {
+      var W = KIND === "photo" ? "사진" : "영상";
       var cnt = function (f) { return list.filter(f).length; };
       var none = cnt(function (p) { return !p.cat; });
       if (VIEW === "__none" && !none) VIEW = ""; // 다 정했으면 모든 사진 보기로
-      $("pview").innerHTML = opt("", "모든 사진 (" + list.length + ")", VIEW === "") +
-        (none ? opt("__none", "수양관 안 정한 사진 (" + none + ")", VIEW === "__none") : "") +
+      $("pview").innerHTML = opt("", "모든 " + W + " (" + list.length + ")", VIEW === "") +
+        (none ? opt("__none", "수양관 안 정한 " + W + " (" + none + ")", VIEW === "__none") : "") +
         PLACES.concat([OTHER]).map(function (n) { return opt(n, n + " (" + cnt(function (p) { return n === OTHER ? !!(p.cat && !placeOf(p)) : p.cat === n; }) + ")", VIEW === n); }).join("");
       list = list.filter(function (p) {
         return !VIEW || (VIEW === "__none" ? !p.cat : VIEW === OTHER ? (p.cat && !placeOf(p)) : p.cat === VIEW);
@@ -113,8 +115,9 @@
     $("cnt").textContent = list.length ? list.length + "개" : "";
     $("posts").innerHTML = list.length ? list.map(function (p) {
       var src = p.youtube || p.url || (p.file_name ? p.file_name + (p.file_size ? " · " + size(p.file_size) : "") : "");
-      return "<li>" + (p.kind === "photo" && p.file_path ? '<label class="pick"><input type="checkbox" data-id="' + esc(p.id) + '"' + (PICK[p.id] ? " checked" : "") + ' aria-label="' + esc(p.title) + ' 고르기"><img class="th" src="' + esc(pubUrl(thumbOf(p.file_path))) + '" alt="" loading="lazy"></label>' : "") +
-        '<div><b>' + esc(p.title) + '</b><span class="meta">' + esc([p.date, p.kind === "photo" ? (p.cat || "수양관 안 정함") : p.cat, src].filter(Boolean).join(" · ")) + "</span></div>" +
+      var box = '<input type="checkbox" data-id="' + esc(p.id) + '"' + (PICK[p.id] ? " checked" : "") + ' aria-label="' + esc(p.title) + ' 고르기">';
+      return "<li>" + (p.kind === "video" ? '<label class="pick pickv">' + box + "</label>" : "") + (p.kind === "photo" && p.file_path ? '<label class="pick"><input type="checkbox" data-id="' + esc(p.id) + '"' + (PICK[p.id] ? " checked" : "") + ' aria-label="' + esc(p.title) + ' 고르기"><img class="th" src="' + esc(pubUrl(thumbOf(p.file_path))) + '" alt="" loading="lazy"></label>' : "") +
+        '<div><b>' + esc(p.title) + '</b><span class="meta">' + esc([p.date, p.kind !== "file" ? (p.cat || "수양관 안 정함") : p.cat, src].filter(Boolean).join(" · ")) + "</span></div>" +
         '<span class="acts"><button type="button" class="edit" data-id="' + esc(p.id) + '">편집</button>' +
         '<button type="button" class="del" data-id="' + esc(p.id) + '">삭제</button></span></li>';
     }).join("") : '<li class="empty">아직 올린 글이 없습니다.</li>';
@@ -124,7 +127,7 @@
   function startEdit(p) {
     EDIT = p;
     $("ptitle").value = p.title || ""; $("pcat").value = p.cat || ""; $("pdate").value = p.date || today();
-    $("psite").value = p.kind === "photo" ? (placeOf(p) || (p.cat ? OTHER : "")) : "";
+    $("psite").value = p.kind !== "file" ? (placeOf(p) || (p.cat ? OTHER : "")) : "";
     $("pdesc").value = p.description || ""; $("pyt").value = p.youtube || ""; $("purl").value = p.url || ""; $("pfile").value = "";
     $("curFile").textContent = p.file_name ? "지금 파일: " + p.file_name + " — 새 파일을 고르면 바뀝니다." : "";
     $("psave").textContent = "고친 내용 저장"; $("pcancel").hidden = false; $("perr").textContent = ""; msg("");
@@ -141,7 +144,8 @@
   // 사진 여러 장의 수양관을 한 번에 정하기
   function showPick(total) {
     var n = Object.keys(PICK).length;
-    $("psel").textContent = "고른 사진 " + n + "장";
+    $("psel").textContent = "고른 " + (KIND === "photo" ? "사진 " + n + "장" : "영상 " + n + "개");
+    $("pmoveBtn").textContent = "고른 " + (KIND === "photo" ? "사진" : "영상") + "을 이 수양관으로";
     $("pall").checked = total > 0 && n === total;
     $("pmoveBtn").disabled = !n;
   }
@@ -161,11 +165,11 @@
     if (!ids.length) return;
     b.disabled = true; b.textContent = "옮기는 중…";
     var r = await sb.from("me_posts").update({ cat: to }).in("id", ids).select("id");
-    b.textContent = "고른 사진을 이 수양관으로";
+    b.textContent = "고른 " + (KIND === "photo" ? "사진" : "영상") + "을 이 수양관으로";
     if (r.error || !(r.data || []).length) { b.disabled = false; alert("옮기지 못했습니다: " + (r.error ? r.error.message : "저장 권한이 없습니다.")); return; }
     PICK = {};
     await load();
-    msg("사진 " + r.data.length + "장을 '" + to + "'(으)로 정했습니다. 홈페이지에 바로 반영됩니다.");
+    msg((KIND === "photo" ? "사진 " + r.data.length + "장을" : "영상 " + r.data.length + "개를") + " '" + to + "'(으)로 정했습니다. 홈페이지에 바로 반영됩니다.");
   };
 
   $("posts").onclick = async function (e) {
@@ -206,6 +210,7 @@
     var title = $("ptitle").value.trim(), yt = $("pyt").value.trim(), url = $("purl").value.trim(), file = $("pfile").files[0];
     if (KIND === "video") url = ""; else yt = "";
     if (!title) return err("제목을 적어 주세요.");
+    if (KIND === "video" && !$("psite").value) { $("psite").focus(); return err("어느 수양관 영상인지 골라 주세요."); }
     if (yt && !isYt(yt)) return err("유튜브 영상 주소가 아닙니다. 예: https://youtu.be/영상ID");
     if (url && !isHttp(url)) return err("인터넷 주소는 https:// 로 시작해야 합니다.");
     var keepFile = !!(EDIT && EDIT.file_path && !file && !yt && !url); // 고칠 때 새 파일·주소가 없으면 원래 파일 유지
@@ -226,7 +231,7 @@
         await upload(file, path, s.access_token);
       }
       var row = {
-        kind: KIND, title: title, cat: $("pcat").value.trim() || null, date: $("pdate").value || today(),
+        kind: KIND, title: title, cat: KIND === "video" ? $("psite").value : ($("pcat").value.trim() || null), date: $("pdate").value || today(),
         description: $("pdesc").value.trim() || null, youtube: yt || null, url: url || null,
         file_path: keepFile ? EDIT.file_path : path,
         file_name: keepFile ? EDIT.file_name : (file ? file.name : null),

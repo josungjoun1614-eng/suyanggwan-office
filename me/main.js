@@ -70,18 +70,64 @@
     };
   };
 
-  var setVids = filtered("vidCats", function (list) {
-    $("vidList").innerHTML = list.length ? list.map(function (v) {
-      var id = ytId(v.youtube), media;
-      if (id) media = '<button type="button" class="vplay" data-yt="' + id + '" aria-label="' + esc(v.title) + ' 재생">' +
-        '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy"><span class="vbtn" aria-hidden="true"></span></button>';
-      else if (v.file) media = '<video controls preload="metadata" playsinline src="' + esc(safeUrl(v.file)) + '"></video>';
-      else media = '<div class="vnone">' + todo("영상 준비 중") + "</div>";
-      return '<article class="vcard"><div class="vmedia">' + media + "</div><div class=\"vbody\">" +
-        (v.cat || v.date ? '<p class="region">' + esc([v.cat, v.date].filter(Boolean).join(" · ")) + "</p>" : "") +
+  // 수양관별 앨범: 처음엔 수양관 카드, 카드를 누르면 그 수양관 것만 모아 보여 준다.
+  // 주소 끝이 #gallery/수양관이름 (사진) · #videos/수양관이름 (영상) 이면 그 앨범이 바로 열린다 (링크로 보내기 좋음).
+  var PLACES = S.places || [];
+  var albums = function (o) { // o: sec, head, list, other, unit, what, cover(item), grid, item(item,i), empty
+    var all = [], open = null;
+    var placeOf = function (d) { return PLACES.indexOf(d.cat) >= 0 ? d.cat : o.other; };
+    var draw = function () {
+      if (open) {
+        var list = all.filter(function (d) { return placeOf(d) === open; });
+        if (o.onOpen) o.onOpen(list);
+        $(o.head).innerHTML = '<a class="back" href="#' + o.sec + '">← 수양관 목록</a><h3>' + esc(open) + '</h3><span class="note">' + list.length + o.unit + "</span>";
+        $(o.list).className = o.grid;
+        $(o.list).innerHTML = list.length ? list.map(o.item).join("") : '<p class="empty">' + todo("이 수양관 " + o.what + "이 준비되면 이곳에서 볼 수 있습니다.") + "</p>";
+        return;
+      }
+      if (o.onOpen) o.onOpen([]);
+      $(o.head).innerHTML = '<p class="note">수양관을 누르면 그곳 ' + o.what + "만 모아 볼 수 있습니다.</p>";
+      $(o.list).className = "agrid";
+      var names = PLACES.slice();
+      if (all.some(function (d) { return placeOf(d) === o.other; })) names.push(o.other);
+      $(o.list).innerHTML = names.map(function (n) {
+        var list = all.filter(function (d) { return placeOf(d) === n; }), c = list[0];
+        return '<a class="alb' + (list.length ? "" : " none") + '" href="#' + o.sec + "/" + encodeURIComponent(n) + '">' +
+          (c ? o.cover(c) : '<span class="ph0" aria-hidden="true"></span>') +
+          '<span class="acap"><b>' + esc(n) + '</b><span class="num">' + (list.length ? list.length + o.unit : "준비 중") + "</span></span></a>";
+      }).join("");
+    };
+    var route = function (scroll) {
+      var m = new RegExp("^#" + o.sec + "/(.+)$").exec(location.hash), n = null, was = open;
+      if (m) { try { n = decodeURIComponent(m[1]); } catch (e) {} }
+      if (n && PLACES.indexOf(n) < 0 && n !== o.other) n = null;
+      open = n; draw();
+      if (scroll && (open || (was && location.hash === "#" + o.sec))) $(o.sec).scrollIntoView();
+    };
+    addEventListener("hashchange", function () { route(true); });
+    return { set: function (list) { all = list.slice().sort(byDate); draw(); }, route: route };
+  };
+
+  var vidMedia = function (v) {
+    var id = ytId(v.youtube);
+    if (id) return '<button type="button" class="vplay" data-yt="' + id + '" aria-label="' + esc(v.title) + ' 재생">' +
+      '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy"><span class="vbtn" aria-hidden="true"></span></button>';
+    if (v.file) return '<video controls preload="metadata" playsinline src="' + esc(safeUrl(v.file)) + '"></video>';
+    return '<div class="vnone">' + todo("영상 준비 중") + "</div>";
+  };
+  var VID = albums({ sec: "videos", head: "vidHead", list: "vidList", other: "기타 영상", unit: "개", what: "영상", grid: "vgrid",
+    cover: function (v) {
+      var id = ytId(v.youtube);
+      return (id ? '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy">'
+        : v.file ? '<video class="vcover" muted playsinline preload="metadata" src="' + esc(safeUrl(v.file)) + '#t=1" aria-hidden="true" tabindex="-1"></video>'
+        : '<span class="ph0" aria-hidden="true"></span>') + '<span class="vbtn" aria-hidden="true"></span>';
+    },
+    item: function (v) {
+      return '<article class="vcard"><div class="vmedia">' + vidMedia(v) + "</div><div class=\"vbody\">" +
+        (v.date ? '<p class="region">' + esc(v.date) + "</p>" : "") +
         "<h3>" + esc(v.title) + "</h3>" + (v.desc ? '<p class="desc">' + esc(v.desc) + "</p>" : "") + "</div></article>";
-    }).join("") : '<p class="empty">' + todo("홍보 영상이 준비되면 이곳에서 볼 수 있습니다.") + "</p>";
-  });
+    } });
+  var setVids = VID.set;
   $("vidList").addEventListener("click", function (e) {
     var b = e.target.closest(".vplay"); if (!b) return;
     var f = document.createElement("iframe");
@@ -92,44 +138,18 @@
     b.replaceWith(f);
   });
 
-  // 사진 전시실: 수양관별 앨범 → 앨범을 열면 미리보기 격자 + 크게 보기(앞뒤 넘기기, 키보드 ←→, 휴대폰 밀기)
-  // 주소 끝이 #gallery/수양관이름 이면 그 앨범이 바로 열립니다 (링크로 보내기 좋음).
-  var PLACES = S.places || [], OTHER = "기타 사진";
-  var allPho = [], album = null, shown = [], at = 0, lb = $("lb");
-  var placeOf = function (p) { return PLACES.indexOf(p.cat) >= 0 ? p.cat : OTHER; };
-  var drawGallery = function () {
-    if (album) {
-      shown = allPho.filter(function (p) { return placeOf(p) === album; });
-      $("phoHead").innerHTML = '<a class="back" href="#gallery">← 수양관 목록</a><h3>' + esc(album) + '</h3><span class="note">' + shown.length + "장</span>";
-      $("phoList").className = "pgrid";
-      $("phoList").innerHTML = shown.length ? shown.map(function (p, i) {
-        return '<button type="button" class="ph" data-i="' + i + '" aria-label="' + esc(p.title) + ' 크게 보기">' +
-          '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' +
-          '<span class="cap">' + esc(p.title) + "</span></button>";
-      }).join("") : '<p class="empty">' + todo("이 수양관 사진이 준비되면 이곳에 전시합니다.") + "</p>";
-      return;
-    }
-    shown = [];
-    $("phoHead").innerHTML = '<p class="note">수양관을 누르면 그곳 사진만 모아 볼 수 있습니다.</p>';
-    $("phoList").className = "agrid";
-    var names = PLACES.slice();
-    if (allPho.some(function (p) { return placeOf(p) === OTHER; })) names.push(OTHER);
-    $("phoList").innerHTML = names.map(function (n) {
-      var list = allPho.filter(function (p) { return placeOf(p) === n; }), c = list[0];
-      return '<a class="alb' + (list.length ? "" : " none") + '" href="#gallery/' + encodeURIComponent(n) + '">' +
-        (c ? '<img src="' + esc(safeUrl(c.thumb || c.src)) + '" alt="" loading="lazy" decoding="async">' : '<span class="ph0" aria-hidden="true"></span>') +
-        '<span class="acap"><b>' + esc(n) + '</b><span class="num">' + (list.length ? list.length + "장" : "준비 중") + "</span></span></a>";
-    }).join("");
-  };
-  var setPhotos = function (list) { allPho = list.slice().sort(byDate); drawGallery(); };
-  var route = function (scroll) {
-    var m = /^#gallery\/(.+)$/.exec(location.hash), n = null;
-    if (m) { try { n = decodeURIComponent(m[1]); } catch (e) {} }
-    if (n && PLACES.indexOf(n) < 0 && n !== OTHER) n = null;
-    album = n; drawGallery();
-    if (scroll && m) $("gallery").scrollIntoView();
-  };
-  addEventListener("hashchange", function () { var was = album; route(false); if (album || was) $("gallery").scrollIntoView(); });
+  // 사진 전시실: 앨범을 열면 미리보기 격자 + 크게 보기(앞뒤 넘기기, 키보드 ←→, 휴대폰 밀기)
+  var shown = [], at = 0, lb = $("lb");
+  var PHO = albums({ sec: "gallery", head: "phoHead", list: "phoList", other: "기타 사진", unit: "장", what: "사진", grid: "pgrid",
+    onOpen: function (list) { shown = list; },
+    cover: function (p) { return '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="" loading="lazy" decoding="async">'; },
+    item: function (p, i) {
+      return '<button type="button" class="ph" data-i="' + i + '" aria-label="' + esc(p.title) + ' 크게 보기">' +
+        '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' +
+        '<span class="cap">' + esc(p.title) + "</span></button>";
+    } });
+  var setPhotos = PHO.set;
+  var route = function (scroll) { PHO.route(scroll); VID.route(scroll); };
   var openAt = function (i) {
     if (!shown.length) return;
     at = (i + shown.length) % shown.length;
