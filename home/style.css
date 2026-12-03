@@ -72,3 +72,15 @@ nav a:hover{color:var(--ink)}
 .foot{padding:28px 0 40px;color:var(--mute);font-size:14px}
 .foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 .foot a{text-decoration:none}.foot a:hover{color:var(--ink)}
+
+/* 위쪽 메뉴 줄: LED 색이 흐르는 파장 */
+header.top{--led:linear-gradient(90deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#7a5cff,#ff00d4,#ff004c);--led-deep:linear-gradient(90deg,#e0003c,#e05a00,#c79a00,#00a85a,#0090c8,#5b3dff,#c800a8,#e0003c);border-bottom-color:transparent;isolation:isolate}
+header.top::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--led);background-size:200% 100%;opacity:.07;animation:ledflow 8s linear infinite}
+header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;pointer-events:none;background:var(--led);background-size:200% 100%;filter:saturate(1.3) drop-shadow(0 0 6px rgba(122,92,255,.7));animation:ledflow 4s linear infinite,ledpulse 2.4s ease-in-out infinite}
+header.top .brand b{background:var(--led-deep);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ledflow 6s linear infinite;filter:saturate(1.2)}
+header.top nav a{position:relative}
+header.top nav a::after{content:"";position:absolute;left:12px;right:12px;bottom:2px;height:2px;border-radius:2px;background:var(--led);background-size:200% 100%;transform:scaleX(0);transition:transform .25s;animation:ledflow 3s linear infinite}
+header.top nav a:hover::after,header.top nav a:focus-visible::after{transform:scaleX(1)}
+@keyframes ledflow{to{background-position:-200% 0}}
+@keyframes ledpulse{0%,100%{opacity:.85}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){header.top::before,header.top::after,header.top .brand b,header.top nav a::after{animation:none}}
