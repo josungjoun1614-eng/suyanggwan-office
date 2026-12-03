@@ -17,6 +17,14 @@ p{margin:0}
 .pri:hover{border-color:var(--acc);filter:brightness(1.05)}
 
 header.top{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+/* 맨 위 메뉴 줄: 흐르는 LED 빛 */
+header.top{--led:linear-gradient(90deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#7a5cff,#ff00d4,#ff004c);border-bottom-color:transparent}
+header.top::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--led);background-size:200% 100%;opacity:.07;animation:ledflow 8s linear infinite}
+header.top::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:var(--led);background-size:200% 100%;box-shadow:0 0 10px 1px rgba(255,255,255,.25);filter:saturate(1.3) drop-shadow(0 0 6px rgba(122,92,255,.7));animation:ledflow 4s linear infinite,ledpulse 2.4s ease-in-out infinite}
+header.top .brand b{background:linear-gradient(90deg,#e0003c,#e05a00,#c79a00,#00a85a,#0090c8,#5b3dff,#c800a8,#e0003c);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ledflow 6s linear infinite;filter:saturate(1.2)}
+@keyframes ledflow{to{background-position:-200% 0}}
+@keyframes ledpulse{50%{opacity:.6}}
+@media(prefers-reduced-motion:reduce){header.top::before,header.top::after,header.top .brand b{animation:none}}
 .bar{display:flex;align-items:center;gap:16px;min-height:64px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;flex:none}
 .brand .logo{height:38px}
