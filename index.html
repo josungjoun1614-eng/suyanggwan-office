@@ -9,6 +9,9 @@
 <link rel="icon" type="image/png" sizes="64x64" href="icons/favicon-64.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* 설치 창 이벤트를 페이지가 다 뜨기 전에 미리 받아 둔다 */
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;dispatchEvent(new Event("bipready"));});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(function(){});</script>
 <meta name="theme-color" content="#ff4a1c">
 <meta name="apple-mobile-web-app-title" content="수양관 사무">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -62,7 +65,7 @@
 <datalist id="staffList"></datalist>
 <div class="toast" id="toast" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="install.js?v=202612040600"></script>
+<script src="install.js?v=202612041700"></script>
 <script src="config.js?v=202612040600"></script>
 <script src="app.js?v=202612040600"></script>
 </body>
