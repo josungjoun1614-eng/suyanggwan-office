@@ -22,11 +22,14 @@
 <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
 <meta name="theme-color" content="#ff4a1c">
 <link rel="manifest" href="manifest.webmanifest">
+<script>/* 설치 창 이벤트를 페이지가 다 뜨기 전에 미리 받아 둔다 (늦게 받으면 놓침) */
+addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;dispatchEvent(new Event("bipready"));});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(function(){});</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="베뢰아아카데미">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612041600">
+<link rel="stylesheet" href="style.css?v=202612041700">
 </head>
 <body>
 <header class="top">
@@ -70,7 +73,8 @@
     </div>
     <div id="howOther">
       <p><b>안드로이드 (크롬·삼성 인터넷)</b></p>
-      <ol><li>오른쪽 위(또는 아래) <b>메뉴 ⋮ / ≡</b>를 누릅니다.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.</li></ol>
+      <ol><li>오른쪽 위(또는 아래) <b>메뉴 ⋮ / ≡</b>를 누릅니다.</li><li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 누릅니다.</li><li>창이 뜨면 <b>설치</b>를 고릅니다. (‘바로가기 만들기’가 아님)</li></ol>
+      <p class="hownote">메뉴에 <b>앱 열기</b>가 보이면 이미 설치된 것입니다. 홈 화면·앱 서랍의 <b>베뢰아아카데미</b> 아이콘으로 여세요.</p>
       <p><b>컴퓨터 (크롬·엣지)</b></p>
       <ol><li>주소창 오른쪽의 <b>설치 아이콘(⊕)</b>을 누르거나,</li><li>메뉴 <b>⋮ / ⋯</b> → <b>앱</b> → <b>이 사이트를 앱으로 설치</b>를 누릅니다.</li></ol>
     </div>
@@ -200,6 +204,6 @@
 <script src="site.js?v=202612041600"></script>
 <script src="main.js?v=202612041600"></script>
 <script src="space.js?v=202612041600"></script>
-<script src="install.js?v=202612041600"></script>
+<script src="install.js?v=202612041700"></script>
 </body>
 </html>
