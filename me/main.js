@@ -179,8 +179,8 @@
   var ext = function (d) { var m = /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(d.name || d.file || ""); return m ? m[1].toUpperCase() : (d.url ? "링크" : ""); };
   // 자료를 화면에서 바로 보기: PDF·사진·영상·글은 그대로, 한글이 아닌 오피스 문서(워드·엑셀·파워포인트)는 마이크로소프트 보기로.
   var viewKind = function (d) {
-    if (!d.file) return "";
-    var e = ext(d).toLowerCase(), src = d.view || d.file;
+    if (!d.file && !d.priv) return "";
+    var e = ext(d).toLowerCase(), src = d.priv ? "https://" : (d.view || d.file);
     if (e === "pdf") return "pdf";
     if (/^(jpe?g|png|gif|webp|svg)$/.test(e)) return "img";
     if (/^(mp4|webm)$/.test(e)) return "video";
@@ -193,18 +193,87 @@
   var setLib = filtered("libCats", function (list) {
     libShown = list;
     $("libList").innerHTML = list.length ? list.map(function (d, i) {
-      var isFile = !!d.file, href = safeUrl(d.file || d.url), vk = viewKind(d);
+      var isFile = !!(d.file || d.priv), href = safeUrl(d.file || d.url), vk = viewKind(d);
+      var tag = ext(d) ? '<span class="tag">' + esc(ext(d)) + "</span>" : "";
       return "<li><time class=\"num\">" + esc(d.date || "") + "</time><div>" +
         (d.cat ? '<span class="region">' + esc(d.cat) + "</span>" : "") +
-        "<b>" + esc(d.title) + "</b>" + (d.desc ? "<p>" + esc(d.desc) + "</p>" : "") + "</div>" +
+        "<b>" + esc(d.title) + "</b>" + (d.desc ? "<p>" + esc(d.desc) + "</p>" : "") +
+        (d.priv ? '<span class="lock">🔒 로그인한 직원만 볼 수 있습니다</span>' : "") + "</div>" +
         '<span class="dls">' + (vk ? '<button type="button" class="dl see" data-i="' + i + '">보기</button>' : "") +
-        '<a class="dl" href="' + esc(href) + '"' + (isFile ? ' download="' + esc(d.name || "") + '"' : ' target="_blank" rel="noopener"') + ">" +
-        (ext(d) ? '<span class="tag">' + esc(ext(d)) + "</span>" : "") + (isFile ? "내려받기 ↓" : "열기 ↗") + "</a></span></li>";
+        (d.priv ? '<button type="button" class="dl get" data-i="' + i + '">' + tag + "내려받기 ↓</button>"
+          : '<a class="dl" href="' + esc(href) + '"' + (isFile ? ' download="' + esc(d.name || "") + '"' : ' target="_blank" rel="noopener"') + ">" +
+            tag + (isFile ? "내려받기 ↓" : "열기 ↗") + "</a>") + "</span></li>";
     }).join("") : '<li class="empty">' + todo("올릴 자료가 생기면 이곳에 정리합니다.") + "</li>";
   });
+  // 자료실 파일은 비공개 보관함(me-private)에 있다. 사무 자동화 계정으로 로그인해야 잠깐 쓸 수 있는 주소를 받는다.
+  var CF = window.OW_CONFIG || {}, KEYS = "me_lib_session", lg = $("lg"), lgWant = null;
+  var getTok = function () {
+    try { var t = JSON.parse(sessionStorage.getItem(KEYS) || "null"); return t && t.exp > Date.now() / 1000 + 60 ? t : null; } catch (x) { return null; }
+  };
+  var showWho = function () {
+    var t = getTok();
+    $("libWho").innerHTML = t ? "<span>" + esc(t.id) + " 로그인됨</span><button type=\"button\" id=\"libOut\">로그아웃</button>" : "";
+    if (t) $("libOut").onclick = function () { sessionStorage.removeItem(KEYS); showWho(); };
+  };
+  var signed = async function (d, t) {
+    var path = d.priv.split("/").map(encodeURIComponent).join("/");
+    var r = await fetch(CF.url + "/storage/v1/object/sign/me-private/" + path, {
+      method: "POST", headers: { apikey: CF.key, Authorization: "Bearer " + t.tok, "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 3600 })
+    });
+    var j = await r.json().catch(function () { return {}; });
+    // 로그인이 끝났거나 잘못된 표: 다시 로그인하게 한다
+    if (r.status === 401 || r.status === 403 || /^40[13]$/.test(String(j.statusCode || "")) || /jw[st]|expired|token/i.test(j.message || "")) { sessionStorage.removeItem(KEYS); showWho(); return null; }
+    if (!r.ok || !j.signedURL) throw new Error(/not.?found|denied|unauthor/i.test(j.message || j.error || "") ? "이 계정으로는 열 수 없는 자료입니다." : (j.message || "HTTP " + r.status));
+    var u = CF.url + "/storage/v1" + j.signedURL;
+    return { view: u, file: u + "&download=" + encodeURIComponent(d.name || "") };
+  };
+  var askLogin = function (fn) {
+    lgWant = fn; $("lgErr").textContent = ""; $("lgPw").value = "";
+    lg.showModal(); setTimeout(function () { $("lgId").focus(); }, 30);
+  };
+  var withFile = async function (d, fn) {
+    var t = getTok();
+    if (!t) return askLogin(function () { withFile(d, fn); });
+    try {
+      var u = await signed(d, t);
+      if (!u) return askLogin(function () { withFile(d, fn); });
+      fn(u);
+    } catch (ex) { alert("자료를 열지 못했습니다: " + (ex.message || ex)); }
+  };
+  $("lgForm").onsubmit = async function (e) {
+    e.preventDefault();
+    var id = $("lgId").value.trim(), pw = $("lgPw").value, btn = $("lgGo");
+    if (!id || !pw) { $("lgErr").textContent = "아이디와 비밀번호를 넣어 주세요."; return; }
+    btn.disabled = true; btn.textContent = "확인하는 중…"; $("lgErr").textContent = "";
+    try {
+      var r = await fetch(CF.url + "/auth/v1/token?grant_type=password", {
+        method: "POST", headers: { apikey: CF.key, "Content-Type": "application/json" },
+        body: JSON.stringify({ email: id.indexOf("@") >= 0 ? id : id + "@suyanggwan.local", password: pw })
+      });
+      var j = await r.json().catch(function () { return {}; });
+      if (!r.ok || !j.access_token) { $("lgErr").textContent = /banned/i.test(j.msg || j.error_description || j.message || "") ? "사용이 중지된 계정입니다." : "아이디 또는 비밀번호가 맞지 않습니다."; return; }
+      sessionStorage.setItem(KEYS, JSON.stringify({ id: id.split("@")[0], tok: j.access_token, exp: j.expires_at || (Date.now() / 1000 + (j.expires_in || 3600)) }));
+      $("lgPw").value = ""; lg.close(); showWho();
+      var f = lgWant; lgWant = null; if (f) f();
+    } catch (ex) { $("lgErr").textContent = "연결하지 못했습니다. 잠시 뒤 다시 해 주세요."; }
+    finally { btn.disabled = false; btn.textContent = "로그인"; }
+  };
+  $("lgClose").onclick = function () { lgWant = null; lg.close(); };
+  lg.addEventListener("click", function (e) { if (e.target === lg) { lgWant = null; lg.close(); } });
+  showWho();
+
   $("libList").addEventListener("click", function (e) {
+    var g = e.target.closest(".get");
+    if (g) {
+      var dd = libShown[+g.getAttribute("data-i")]; if (!dd) return;
+      return withFile(dd, function (u) { var a = document.createElement("a"); a.href = u.file; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); });
+    }
     var b = e.target.closest(".see"); if (!b) return;
     var d = libShown[+b.getAttribute("data-i")]; if (!d) return;
+    if (d.priv) return withFile(d, function (u) { openView(Object.assign({}, d, { priv: null, view: u.view, file: u.file })); });
+    openView(d);
+  });
+  function openView(d) {
     var src = safeUrl(d.view || d.file), vk = viewKind(d), body;
     if (vk === "img") body = '<img src="' + esc(src) + '" alt="' + esc(d.title) + '">';
     else if (vk === "video") body = '<video controls autoplay playsinline src="' + esc(src) + '"></video>';
@@ -215,8 +284,8 @@
     $("fvBody").innerHTML = body;
     $("fvOpen").href = src;
     $("fvDl").href = safeUrl(d.file); $("fvDl").setAttribute("download", d.name || "");
-    fv.showModal(); document.body.style.overflow = "hidden";
-  });
+    if (!fv.open) fv.showModal(); document.body.style.overflow = "hidden";
+  }
   $("fvClose").onclick = function () { fv.close(); };
   fv.addEventListener("click", function (e) { if (e.target === fv) fv.close(); });
   fv.addEventListener("close", function () { if (fv.open) return; $("fvBody").innerHTML = ""; document.body.style.overflow = ""; }); // 바로 다른 자료를 열었으면 지우지 않음
@@ -239,8 +308,7 @@
         setVids(baseVids.concat(rows.filter(function (r) { return r.kind === "video"; }).map(map)));
         setLib(baseLib.concat(rows.filter(function (r) { return r.kind === "file"; }).map(function (r) {
           var d = map(r);
-          d.view = d.file; // 화면에서 바로 보기용 주소
-          if (d.file) d.file += "?download=" + encodeURIComponent(r.file_name || ""); // 원래 파일 이름으로 내려받기
+          d.file = ""; d.priv = r.file_path || null; // 파일은 비공개 보관함에 있다: 로그인 뒤 잠깐 쓰는 주소로 연다
           return d;
         })));
       })

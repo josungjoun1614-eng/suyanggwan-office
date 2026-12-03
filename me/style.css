@@ -260,3 +260,24 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 .foot .footlinks a:hover{color:transparent;background:var(--led-deep);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;animation:ledflow 2s linear infinite}
 @keyframes ledbottom{to{background-position:-200% 100%}}
 @media(prefers-reduced-motion:reduce){#library.sec,#contact.sec,#library .lib,#library .lib li,#library h2,#contact h2,#contact dd a,#contact dd a::after,.foot #footName,.foot .footlinks a:hover{animation:none}}
+/* 자료실 로그인 */
+.lib .lock{display:block;margin-top:4px;font-size:13px;color:var(--mute)}
+.lib button.dl{font:inherit;cursor:pointer;background:var(--bg);color:var(--ink)}
+.libwho{display:flex;justify-content:flex-end;align-items:center;gap:10px;font-size:14px;color:var(--mute);min-height:0}
+.libwho:empty{display:none}
+.libwho{margin:-6px 0 12px}
+.libwho button{min-height:34px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.lg{width:min(400px,calc(100vw - 32px));padding:0;border:1px solid var(--line);border-radius:18px;background:var(--bg);color:var(--ink);box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.lg::backdrop{background:rgba(8,6,20,.6);backdrop-filter:blur(3px)}
+.lg form{position:relative;display:grid;gap:14px;padding:28px 24px 24px}
+.lg h3{font-size:22px;font-weight:800;margin:0}
+.lg .lgnote{margin:0;font-size:14px;color:var(--mute)}
+.lg label{display:grid;gap:6px;font-weight:700;font-size:15px}
+.lg input{font:inherit;font-weight:400;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;min-height:46px}
+.lg input:focus{outline:2px solid var(--acc);outline-offset:0;border-color:transparent}
+.lg .lgerr{margin:0;color:#d93025;font-size:14px}
+.lg .lgerr:empty{display:none}
+.lg .btn{justify-content:center;cursor:pointer;font:inherit;font-weight:700}
+.lg .btn:disabled{opacity:.6;cursor:wait}
+.lg .lgx{position:absolute;top:10px;right:10px;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--mute);font-size:18px;cursor:pointer}
+.lg .lgx:hover{background:var(--soft);color:var(--ink)}

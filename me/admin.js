@@ -13,6 +13,8 @@
     photo: ["사진 올리기", "사진", "JPG·PNG 등 · 여러 장을 한 번에 고를 수 있습니다 (자동으로 줄여서 올립니다)", "image/*"],
     file: ["자료 올리기", "자료", "PDF·한글·엑셀 등 · 50MB까지", ""] };
   var thumbOf = function (p) { return p.replace(/\.jpg$/, "_t.jpg"); };
+  var bk = function (p) { return /^file\//.test(p || "") ? "me-private" : BUCKET; }; // 자료실 파일은 비공개 보관함
+  var rmFiles = function (paths) { return paths.length ? sb.storage.from(bk(paths[0])).remove(paths) : null; };
   var pathsOf = function (p) { return !p.file_path ? [] : p.kind === "photo" ? [p.file_path, thumbOf(p.file_path)] : [p.file_path]; };
   var pubUrl = function (p) { return C.url + "/storage/v1/object/public/" + BUCKET + "/" + p; };
   // 사진을 JPEG로 줄인다 (긴 변 max px). 휴대폰 사진(10MB 안팎)을 수백 KB로.
@@ -181,7 +183,7 @@
     b.disabled = true;
     var r = await sb.from("me_posts").delete().eq("id", p.id);
     if (r.error) { b.disabled = false; alert("삭제하지 못했습니다: " + r.error.message); return; }
-    if (p.file_path) await sb.storage.from(BUCKET).remove(pathsOf(p));
+    if (p.file_path) await rmFiles(pathsOf(p));
     if (EDIT && EDIT.id === p.id) endEdit();
     load();
   };
@@ -190,7 +192,7 @@
     return new Promise(function (ok, fail) {
       var x = new XMLHttpRequest(), bar = $("prog").firstElementChild;
       $("prog").hidden = false; bar.style.width = "0";
-      x.open("POST", C.url + "/storage/v1/object/" + BUCKET + "/" + path);
+      x.open("POST", C.url + "/storage/v1/object/" + bk(path) + "/" + path);
       x.setRequestHeader("Authorization", "Bearer " + token);
       x.setRequestHeader("apikey", C.key);
       x.setRequestHeader("x-upsert", "false");
@@ -244,12 +246,12 @@
       } else r = await sb.from("me_posts").insert(row);
       if (r.error) throw r.error;
       // 고치면서 파일을 바꾸거나 주소로 바꿨다면 예전 파일은 지운다
-      if (old && old.file_path && old.file_path !== row.file_path) await sb.storage.from(BUCKET).remove([old.file_path]);
+      if (old && old.file_path && old.file_path !== row.file_path) await rmFiles([old.file_path]);
       if (old) endEdit(); else clearForm();
       await load();
       msg(old ? "고쳤습니다. 홈페이지에 바로 반영됩니다." : "올렸습니다. 홈페이지에 바로 보입니다.");
     } catch (ex) {
-      if (path) await sb.storage.from(BUCKET).remove([path]);
+      if (path) await rmFiles([path]);
       err("저장하지 못했습니다: " + (ex.message || ex));
       btn.textContent = label;
     } finally {
@@ -293,10 +295,10 @@
           var row = Object.assign({}, base, { title: title, file_path: path, file_name: stem + ".jpg", file_size: full.size });
           var r = old ? await sb.from("me_posts").update(row).eq("id", old.id).select("id") : await sb.from("me_posts").insert(row);
           if (r.error || (old && !(r.data || []).length)) throw (r.error || new Error("저장 권한이 없거나 글이 이미 지워졌습니다."));
-          if (old && old.file_path) await sb.storage.from(BUCKET).remove(pathsOf(old));
+          if (old && old.file_path) await rmFiles(pathsOf(old));
           done++;
         } catch (ex) {
-          if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+          if (paths.length) await rmFiles(paths);
           fails.push(f.name + " (" + (ex.message || ex) + ")");
         }
       }
