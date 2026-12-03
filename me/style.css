@@ -309,3 +309,6 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 .lbbar[hidden]{display:none}
 .lbbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#7a5cff,#ff00d4);box-shadow:0 0 8px rgba(122,92,255,.6)}
 @keyframes lbprog{from{width:0}to{width:100%}}
+.lb .lbs{top:14px;left:96px;height:44px;padding:0 16px;font-size:14px;font-weight:700}
+.lb .lbs[aria-pressed=false]{opacity:.7}
+@media(max-width:560px){.lb .lbs{left:auto;right:68px;top:66px}.lb .lbp{top:14px}}

@@ -167,6 +167,32 @@
     b.hidden = shown.length < 2; arm();
   };
   $("lbImg").onload = $("lbImg").onerror = function () { if (lb.open) arm(); }; // 사진이 다 뜬 뒤부터 시간을 잰다
+
+  // 배경음악: 사진을 열면 은은하게 커지며 흐르고, 닫으면 줄어들며 멈춘다. 소리 끄기는 기억해 둔다.
+  var bgm = null, fadeT = null, VOL = 0.5, MKEY = "me_bgm_muted";
+  var muted = function () { try { return localStorage.getItem(MKEY) === "1"; } catch (x) { return false; } };
+  var fadeTo = function (v, done) {
+    clearInterval(fadeT); if (!bgm) return;
+    fadeT = setInterval(function () {
+      var d = v - bgm.volume, s = 0.05;
+      if (Math.abs(d) <= s) { bgm.volume = v; clearInterval(fadeT); if (done) done(); } else bgm.volume += d > 0 ? s : -s;
+    }, 60);
+  };
+  var sndBtn = function () {
+    var m = muted(), b = $("lbSnd");
+    b.textContent = m ? "🔇 음악 꺼짐" : "🔊 음악"; b.setAttribute("aria-pressed", m ? "false" : "true");
+  };
+  var musicOn = function () {
+    sndBtn(); if (muted()) return;
+    if (!bgm) { bgm = new Audio("bgm.m4a?v=1"); bgm.loop = true; bgm.preload = "auto"; bgm.volume = 0; }
+    var pr = bgm.play(); if (pr && pr.catch) pr.catch(function () {});
+    fadeTo(VOL);
+  };
+  var musicOff = function () { if (bgm && !bgm.paused) fadeTo(0, function () { bgm.pause(); }); };
+  $("lbSnd").onclick = function () {
+    try { localStorage.setItem(MKEY, muted() ? "0" : "1"); } catch (x) {}
+    if (muted()) { musicOff(); sndBtn(); } else musicOn();
+  };
   var openAt = function (i) {
     if (!shown.length) return;
     at = (i + shown.length) % shown.length;
@@ -181,15 +207,15 @@
     $("lbPrev").hidden = $("lbNext").hidden = shown.length < 2;
     if (!lb.open) { lb.showModal(); document.body.style.overflow = "hidden"; }
   };
-  lb.addEventListener("close", function () { clearTimeout(tmr); play = false; document.body.style.overflow = ""; $("lbImg").removeAttribute("src"); });
-  $("phoList").addEventListener("click", function (e) { var b = e.target.closest(".ph"); if (b) { openAt(+b.getAttribute("data-i")); setPlay(true); } });
+  lb.addEventListener("close", function () { clearTimeout(tmr); play = false; musicOff(); document.body.style.overflow = ""; $("lbImg").removeAttribute("src"); });
+  $("phoList").addEventListener("click", function (e) { var b = e.target.closest(".ph"); if (b) { openAt(+b.getAttribute("data-i")); setPlay(true); musicOn(); } });
   $("lbPlay").onclick = function () { setPlay(!play); };
   $("lbClose").onclick = function () { lb.close(); };
   $("lbPrev").onclick = function () { openAt(at - 1); };
   $("lbNext").onclick = function () { openAt(at + 1); };
   lb.addEventListener("click", function (e) { if (e.target === lb) lb.close(); }); // 바깥(어두운 곳) 누르면 닫기
   lb.addEventListener("keydown", function (e) { if (e.key === "ArrowLeft") openAt(at - 1); if (e.key === "ArrowRight") openAt(at + 1); if (e.key === " " && e.target === lb) { e.preventDefault(); setPlay(!play); } });
-  document.addEventListener("visibilitychange", function () { if (document.hidden) clearTimeout(tmr); else if (lb.open) arm(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { clearTimeout(tmr); if (bgm) bgm.pause(); } else if (lb.open) { arm(); if (bgm && !muted()) { var pr = bgm.play(); if (pr && pr.catch) pr.catch(function () {}); } } });
   var sx = null;
   lb.addEventListener("touchstart", function (e) { sx = e.touches[0].clientX; }, { passive: true });
   lb.addEventListener("touchend", function (e) {
