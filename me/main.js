@@ -5,7 +5,6 @@
   var name = S.name || "이름";
 
   document.title = (S.name ? S.name + " · " : "") + "개인 홈페이지";
-  $("mark").textContent = name.charAt(0);
   $("brandName").textContent = name;
   $("footName").textContent = name;
   $("name").innerHTML = S.name ? esc(S.name) : todo("이름 (준비 중)");
