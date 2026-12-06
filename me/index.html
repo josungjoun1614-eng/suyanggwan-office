@@ -32,7 +32,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 <meta name="apple-mobile-web-app-title" content="베뢰아아카데미">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612071100">
+<link rel="stylesheet" href="style.css?v=202612071200">
 </head>
 <body>
 <div class="wco" aria-hidden="true"><span data-en="Berea Academy House · Sungrak Church Retreat Centers">베뢰아아카데미하우스 · 성락교회 수양관</span></div>
@@ -124,6 +124,15 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
     </div>
   </section>
 
+  <section id="chip" class="sec film">
+    <div class="wrap split">
+      <h2 data-en="Chip Talk">반도체 통신</h2>
+      <figure class="filmbox">
+        <span class="filmframe"><canvas id="chipCanvas" class="chipcv" role="img" aria-label="반도체 칩들이 빛 신호로 데이터를 주고받는 움직이는 그림" data-en-label="Animation of chips exchanging data as light signals"></canvas></span>
+        <figcaption><span data-en="How chips exchange data">반도체가 데이터를 주고받는 모습</span> <span class="note" data-en="· The CPU at the center sends and receives light-coded 0s and 1s with memory, storage, graphics, network, AI and sensor chips.">· 가운데 CPU가 메모리·저장장치·그래픽·통신·AI·센서 칩과 0과 1의 빛 신호를 주고받습니다.</span></figcaption>
+      </figure>
+    </div>
+  </section>
   <section id="work" class="sec holo">
     <div class="wrap">
       <h2 data-en="What I Do">하는 일</h2>
@@ -224,6 +233,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 <script src="../config.js?v=202612070400"></script>
 <script src="site.js?v=202612070400"></script>
 <script src="main.js?v=202612070400"></script>
+<script src="chip.js?v=202612071200"></script>
 <script src="space.js?v=202612070400"></script>
 <script src="install.js?v=202612071000"></script>
 </body>

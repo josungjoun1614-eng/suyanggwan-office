@@ -398,3 +398,5 @@ html[lang=en] .big{word-break:normal}
 .hero .cta .btn.pri{border-color:transparent;background:linear-gradient(90deg,#ff004c,#ff7a00,#ffd600,#00c86e,#00aaff,#3a5bff,#b400ff,#ff004c);background-size:200% 100%;animation:ledflow 5s linear infinite;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6),0 0 8px rgba(0,0,0,.35);box-shadow:0 0 16px rgba(122,92,255,.45)}
 .hero .cta .btn.pri:hover{filter:brightness(1.1) saturate(1.15)}
 @media (prefers-reduced-motion:reduce){.hero .cta .btn.pri{animation:none}}
+/* 반도체 통신 움직이는 그림 */
+.chipcv{display:block;width:100%;border-radius:16px;background:#06111c}
