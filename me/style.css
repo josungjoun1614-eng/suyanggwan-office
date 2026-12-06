@@ -400,3 +400,6 @@ html[lang=en] .big{word-break:normal}
 @media (prefers-reduced-motion:reduce){.hero .cta .btn.pri{animation:none}}
 /* 반도체 통신 움직이는 그림 */
 .chipcv{display:block;width:100%;border-radius:16px;background:#06111c}
+/* 첫 화면: 반도체 통신 그림을 우주 배경 위에 겹쳐 놓는다 (글씨 뒤, 오른쪽 아래) */
+.herochip{position:absolute;z-index:-1;right:-2%;bottom:2%;width:min(60%,860px);aspect-ratio:1000/560;pointer-events:none;mix-blend-mode:screen;opacity:.9;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent 100%);mask:radial-gradient(closest-side,#000 70%,transparent 100%)}
+@media(max-width:900px){.herochip{width:130%;right:-15%;bottom:0;opacity:.6}}

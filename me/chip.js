@@ -1,6 +1,7 @@
 /* 반도체 데이터 통신 — 기판 위 칩들이 빛 신호(데이터)를 주고받는 움직이는 화면 */
 (function () {
-  var cv = document.getElementById("chipCanvas"); if (!cv || !cv.getContext) return;
+function setup(cv, bare) {
+  if (!cv || !cv.getContext) return;
   var ctx = cv.getContext("2d");
   var EN = window.ME_LANG === "en";
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -71,7 +72,7 @@
   function size() {
     var r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     W = r.width; H = r.width * 0.56;
-    cv.style.height = H + "px";
+    if (!bare) cv.style.height = H + "px";
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     S = W / 1000; ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
   }
@@ -80,8 +81,8 @@
 
   function draw() {
     // 기판
-    var g = ctx.createLinearGradient(0, 0, 1000, 560); g.addColorStop(0, "#06111c"); g.addColorStop(1, "#0b0620");
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 1000, 560);
+    if (bare) ctx.clearRect(0, 0, 1000, 560);
+    else { var g = ctx.createLinearGradient(0, 0, 1000, 560); g.addColorStop(0, "#06111c"); g.addColorStop(1, "#0b0620"); ctx.fillStyle = g; ctx.fillRect(0, 0, 1000, 560); }
     ctx.strokeStyle = "rgba(80,160,255,.06)"; ctx.lineWidth = 1;
     for (var gx = 0; gx <= 1000; gx += 25) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, 560); ctx.stroke(); }
     for (var gy = 0; gy <= 560; gy += 25) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(1000, gy); ctx.stroke(); }
@@ -172,4 +173,7 @@
     new IntersectionObserver(function (es) { es.forEach(function (e) { e.isIntersecting ? start() : stop(); }); }, { threshold: 0.1 }).observe(cv);
   } else start();
   document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else if (cv.getBoundingClientRect().top < innerHeight) start(); });
+}
+setup(document.getElementById("chipCanvas"), false);
+setup(document.getElementById("heroChip"), true);
 })();
