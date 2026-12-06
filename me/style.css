@@ -367,3 +367,7 @@ html[lang=en] .big{word-break:normal}
 @media(min-width:721px){header.top nav{flex:1 1 auto;min-width:0}header.top nav a:first-child{margin-left:auto}}
 @media(min-width:721px){header.top .bar{gap:8px}.langsw button{padding:0 10px;letter-spacing:.04em}}
 @media(min-width:721px){header.top nav a{padding:8px 7px}}
+/* 언어 단추: 누르기 쉽게 크게, 단추 사이 빈틈 없이 */
+.langsw{padding:2px;gap:0;cursor:pointer}
+.langsw button{min-height:34px;min-width:40px;padding:0 8px;font-size:13px}
+@media(max-width:720px){.langsw button{min-height:38px;min-width:46px;font-size:14px}}
