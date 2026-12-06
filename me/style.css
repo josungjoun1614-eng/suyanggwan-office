@@ -383,3 +383,14 @@ html[lang=en] .big{word-break:normal}
 .langsw{position:relative;isolation:isolate;border-color:transparent}
 .langsw::before,.langsw::after{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--ang),transparent 0 50%,#ff004c 60%,#ffe600 68%,#2bff88 76%,#00c8ff 84%,#ff00d4 92%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:holospin 2.4s linear infinite;pointer-events:none;z-index:1}
 .langsw::after{filter:blur(6px);opacity:.8;z-index:-1}
+/* 설치된 앱(PC)의 맨 위 제목 줄: 레이저 7색이 흐르는 띠 (Edge·크롬 "창 제어 오버레이") */
+.wco{display:none}
+@media (display-mode: window-controls-overlay){
+  .wco{display:flex;align-items:center;position:fixed;top:0;left:0;right:0;height:env(titlebar-area-height,33px);padding-left:calc(env(titlebar-area-x,0px) + 14px);z-index:50;-webkit-app-region:drag;app-region:drag;background:linear-gradient(90deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#3a5bff,#b400ff,#ff004c);background-size:200% 100%;animation:ledflow 8s linear infinite;box-shadow:0 0 12px rgba(122,92,255,.55)}
+  .wco::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 40%,rgba(255,255,255,.55) 50%,transparent 60%);background-size:250% 100%;animation:wcoshine 3.5s linear infinite;pointer-events:none}
+  .wco span{position:relative;z-index:1;color:#fff;font:700 12.5px/1 "Noto Sans KR",sans-serif;letter-spacing:.02em;text-shadow:0 1px 3px rgba(0,0,0,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(env(titlebar-area-width,100vw) - 20px)}
+  body{padding-top:env(titlebar-area-height,33px)}
+  header.top{top:env(titlebar-area-height,33px)}
+}
+@keyframes wcoshine{from{background-position:150% 0}to{background-position:-100% 0}}
+@media (prefers-reduced-motion:reduce){.wco,.wco::after{animation:none}}
