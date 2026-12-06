@@ -65,7 +65,7 @@
   var opt = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? " selected" : "") + ">" + esc(t) + "</option>"; };
   var placeOf = function (p) { return PLACES.indexOf(p.cat) >= 0 ? p.cat : ""; };
   $("psite").innerHTML = opt("", "수양관을 고르세요") + PLACES.map(function (n) { return opt(n, n); }).join("") + opt(OTHER, "기타 (수양관 아님)");
-  $("pmove").innerHTML = PLACES.map(function (n) { return opt(n, n); }).join("") + opt(OTHER, "기타 (수양관 아님)");
+  $("pmove").innerHTML = opt("", "옮길 수양관 고르기") + PLACES.map(function (n) { return opt(n, n); }).join("") + opt(OTHER, "기타 (수양관 아님)");
   var VIEW = PLACES[0] || ""; // 처음엔 첫 수양관 사진만 보인다
   var PICK = {};
 
@@ -269,7 +269,6 @@
     $("psel").textContent = "고른 " + (KIND === "photo" ? "사진 " + n + "장" : "영상 " + n + "개");
     $("pmoveBtn").textContent = "고른 " + (KIND === "photo" ? "사진" : "영상") + "을 이 수양관으로";
     $("pall").checked = total > 0 && n === total;
-    $("pmoveBtn").disabled = !n;
     $("pdelBtn").textContent = n ? "고른 " + (KIND === "photo" ? "사진 " + n + "장" : "영상 " + n + "개") + " 삭제" : "고른 것 삭제";
     $("pdelBtn").disabled = !n;
   }
@@ -279,7 +278,7 @@
     if (!ids.length) return;
     var what = KIND === "photo" ? "사진 " + ids.length + "장" : "영상 " + ids.length + "개";
     if (!confirm("고른 " + what + "을 모두 삭제할까요?\n홈페이지에서 바로 사라지고 되돌릴 수 없습니다.")) return;
-    b.disabled = true; $("pmoveBtn").disabled = true; b.textContent = "삭제하는 중…";
+    b.disabled = true; b.textContent = "삭제하는 중…";
     var gone = [], err = "";
     for (var i = 0; i < ids.length; i += 100) {
       var r = await sb.from("me_posts").delete().in("id", ids.slice(i, i + 100)).select("id,kind,file_path");
@@ -308,17 +307,28 @@
     $("posts").querySelectorAll(".pick input").forEach(function (c) { c.checked = on; if (on) PICK[c.getAttribute("data-id")] = 1; });
     showPick($("posts").querySelectorAll(".pick input").length);
   };
+  // 고른 사진을 이 수양관으로 — 버튼은 늘 눌리고, 결과는 버튼 바로 아래에 보여 준다
+  var moveSay = function (t, bad) { $("pmoveMsg").textContent = t; $("pmoveMsg").classList.toggle("bad", !!bad); };
   $("pmoveBtn").onclick = async function () {
-    var ids = Object.keys(PICK), to = $("pmove").value, b = this;
-    if (!ids.length) return;
-    b.disabled = true; b.textContent = "옮기는 중…";
-    var r = await sb.from("me_posts").update({ cat: to }).in("id", ids).select("id");
-    b.textContent = "고른 " + (KIND === "photo" ? "사진" : "영상") + "을 이 수양관으로";
-    if (r.error || !(r.data || []).length) { b.disabled = false; alert("옮기지 못했습니다: " + (r.error ? r.error.message : "저장 권한이 없습니다.")); return; }
+    var ids = Object.keys(PICK), to = $("pmove").value, b = this, W = KIND === "photo" ? "사진" : "영상";
+    if (!ids.length) { moveSay("먼저 옮길 " + W + "을 체크하세요. (‘모두 고르기’로 한꺼번에 고를 수 있습니다)", true); return; }
+    if (!to) { moveSay("옮길 수양관을 고르세요.", true); $("pmove").focus(); return; }
+    var same = ids.filter(function (id) { var p = POSTS.filter(function (x) { return x.id === id; })[0]; return p && p.cat === to; }).length;
+    if (same === ids.length) { moveSay("고른 " + W + "은 이미 '" + to + "'에 있습니다. 다른 수양관을 고르세요.", true); $("pmove").focus(); return; }
+    b.disabled = true; b.textContent = "옮기는 중…"; moveSay("");
+    var done = 0, err = "";
+    for (var i = 0; i < ids.length; i += 100) {
+      var r = await sb.from("me_posts").update({ cat: to }).in("id", ids.slice(i, i + 100)).select("id");
+      if (r.error) { err = r.error.message; break; }
+      done += (r.data || []).length;
+    }
+    b.disabled = false; b.textContent = "고른 " + W + "을 이 수양관으로";
+    if (err || !done) { moveSay("옮기지 못했습니다: " + (err || "저장 권한이 없습니다."), true); return; }
     PICK = {};
     await load();
-    msg((KIND === "photo" ? "사진 " + r.data.length + "장을" : "영상 " + r.data.length + "개를") + " '" + to + "'(으)로 정했습니다. 홈페이지에 바로 반영됩니다.");
+    moveSay("✔ " + W + " " + done + (KIND === "photo" ? "장" : "개") + "을 '" + to + "'(으)로 옮겼습니다. 홈페이지에 바로 반영됩니다.");
   };
+  $("pmove").onchange = function () { moveSay(""); };
 
   $("posts").onclick = async function (e) {
     var ed = e.target.closest(".edit");

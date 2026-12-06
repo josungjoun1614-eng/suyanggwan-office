@@ -84,3 +84,7 @@
 .spgrid .empty{grid-column:1/-1;color:var(--mute);padding:20px 0}/* 올린 글 보기: 수양관 버튼 */
 .pviewh{margin:0 0 8px;font-weight:700}.pviewh .note{margin-left:6px;font-weight:400;font-size:13px}
 .spsites button small{margin-left:2px;font-size:12px;font-weight:500;opacity:.7}
+/* 수양관으로 옮기기 결과 */
+.movemsg{margin:10px 0 0;min-height:1.4em;font-size:15px;font-weight:700;color:#188038}
+.movemsg.bad{color:#d93025}
+.movemsg:empty{display:none}
