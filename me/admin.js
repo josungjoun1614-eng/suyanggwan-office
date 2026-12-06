@@ -63,9 +63,13 @@
   // 사진은 수양관마다 따로 전시된다. 수양관 이름은 site.js 의 places 에서 가져온다.
   var PLACES = (window.SITE && window.SITE.places) || [], OTHER = "기타";
   var opt = function (v, t, sel) { return '<option value="' + esc(v) + '"' + (sel ? " selected" : "") + ">" + esc(t) + "</option>"; };
-  var placeOf = function (p) { return PLACES.indexOf(p.cat) >= 0 ? p.cat : ""; };
-  $("psite").innerHTML = opt("", "수양관을 고르세요") + PLACES.map(function (n) { return opt(n, n); }).join("") + opt(OTHER, "기타 (수양관 아님)");
-  $("pmove").innerHTML = opt("", "옮길 수양관 고르기") + PLACES.map(function (n) { return opt(n, n); }).join("") + opt(OTHER, "기타 (수양관 아님)");
+  // 수양관 말고 따로 전시하는 앨범 (site.js 의 albums, 예: 결혼 사진) — 홈페이지 사진 전시실에 앨범으로 나온다
+  var EXTRA = (window.SITE && window.SITE.albums) || [];
+  var ALB = EXTRA.concat(PLACES);
+  var albName = function (n) { return EXTRA.indexOf(n) >= 0 ? "💍 " + n : n; };
+  var placeOf = function (p) { return ALB.indexOf(p.cat) >= 0 ? p.cat : ""; };
+  $("psite").innerHTML = opt("", "수양관을 고르세요") + ALB.map(function (n) { return opt(n, albName(n)); }).join("") + opt(OTHER, "기타 (수양관 아님)");
+  $("pmove").innerHTML = opt("", "옮길 수양관 고르기") + ALB.map(function (n) { return opt(n, albName(n)); }).join("") + opt(OTHER, "기타 (수양관 아님)");
   var VIEW = PLACES[0] || ""; // 처음엔 첫 수양관 사진만 보인다
   var PICK = {};
 
@@ -223,7 +227,7 @@
       if (VIEW === "__none" && !none) VIEW = PLACES[0] || ""; // 다 정했으면 첫 수양관 보기로
       // 보기: 수양관 버튼 — 고른 수양관 사진만 목록에 나온다
       var vb = function (v, t, n) { return '<button type="button" data-v="' + esc(v) + '" aria-pressed="' + (VIEW === v) + '">' + esc(t) + " <small>" + n + "</small></button>"; };
-      $("pview").innerHTML = PLACES.concat([OTHER]).map(function (n) { return vb(n, n === OTHER ? "기타" : n, cnt(function (p) { return n === OTHER ? !!(p.cat && !placeOf(p)) : p.cat === n; })); }).join("") +
+      $("pview").innerHTML = ALB.concat([OTHER]).map(function (n) { return vb(n, n === OTHER ? "기타" : albName(n), cnt(function (p) { return n === OTHER ? !!(p.cat && !placeOf(p)) : p.cat === n; })); }).join("") +
         (none ? vb("__none", "수양관 안 정함", none) : "") + vb("", "전체", list.length);
       list = list.filter(function (p) {
         return !VIEW || (VIEW === "__none" ? !p.cat : VIEW === OTHER ? (p.cat && !placeOf(p)) : p.cat === VIEW);
