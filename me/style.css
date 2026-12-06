@@ -379,3 +379,7 @@ html[lang=en] .big{word-break:normal}
 .hero .cta .btn::before,.hero .cta .btn::after{content:"";position:absolute;inset:-3px;border-radius:inherit;padding:3px;background:conic-gradient(from var(--ang),transparent 0 55%,#ff004c 65%,#ffe600 73%,#2bff88 80%,#00c8ff 87%,#ff00d4 94%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:holospin 2.4s linear infinite;pointer-events:none;z-index:1}
 .hero .cta .btn::after{filter:blur(7px);opacity:.9;z-index:-1}
 .hero .cta .btn:not(.pri)::before,.hero .cta .btn:not(.pri)::after{animation-direction:reverse;animation-duration:3s}
+/* KO/EN 고르기: 테두리를 따라 도는 레이저 빛 */
+.langsw{position:relative;isolation:isolate;border-color:transparent}
+.langsw::before,.langsw::after{content:"";position:absolute;inset:-2px;border-radius:inherit;padding:2px;background:conic-gradient(from var(--ang),transparent 0 50%,#ff004c 60%,#ffe600 68%,#2bff88 76%,#00c8ff 84%,#ff00d4 92%,transparent 100%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:holospin 2.4s linear infinite;pointer-events:none;z-index:1}
+.langsw::after{filter:blur(6px);opacity:.8;z-index:-1}
