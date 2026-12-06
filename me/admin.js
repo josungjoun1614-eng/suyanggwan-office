@@ -99,10 +99,12 @@
     spDraw();
   }
   function spDraw() {
-    $("spList").innerHTML = SP.rows.length ? SP.rows.map(function (p) {
-      return '<li><label class="pick"><input type="checkbox" data-id="' + esc(p.id) + '"' + (SP.pick[p.id] ? " checked" : "") +
-        ' aria-label="' + esc(p.title) + ' 고르기"><img src="' + esc(SP.urls[thumbOf(p.file_path)] || "") + '" alt="" loading="lazy"></label>' +
-        '<button type="button" class="spopen" data-p="' + esc(p.file_path) + '" title="' + esc(p.title) + ' 크게 보기">' + esc(p.date) + " ↗</button></li>";
+    // 사진을 누르면 크게 보기, 왼쪽 위 네모를 누르면 고르기
+    $("spList").innerHTML = SP.rows.length ? SP.rows.map(function (p, i) {
+      return '<li><div class="pick"><button type="button" class="spimg" data-i="' + i + '" title="' + esc(p.title) + ' 크게 보기">' +
+        '<img src="' + esc(SP.urls[thumbOf(p.file_path)] || "") + '" alt="' + esc(p.title) + '" loading="lazy"></button>' +
+        '<label class="spck"><input type="checkbox" data-id="' + esc(p.id) + '"' + (SP.pick[p.id] ? " checked" : "") + ' aria-label="' + esc(p.title) + ' 고르기"></label></div>' +
+        '<button type="button" class="spopen" data-i="' + i + '">' + esc(p.date) + " · 크게 보기</button></li>";
     }).join("") : '<li class="empty">아직 올린 사진이 없습니다.</li>';
     spCount();
   }
@@ -124,12 +126,47 @@
     $("spList").querySelectorAll("input").forEach(function (c) { c.checked = on; });
     spCount();
   };
-  $("spList").onclick = async function (e) {
-    var b = e.target.closest(".spopen"); if (!b) return;
-    var w = window.open("", "_blank");
-    var s = await sb.storage.from(SPB).createSignedUrl(b.getAttribute("data-p"), 600);
-    if (s.error) { if (w) w.close(); alert("사진을 열지 못했습니다: " + s.error.message); return; }
-    if (w) w.location = s.data.signedUrl; else location.href = s.data.signedUrl;
+  // 크게 보기 (화면 안 창): 앞뒤 넘기기 ‹ › · 키보드 ←→ · Esc 닫기 · 휴대폰 밀기 · 이 창에서도 고르기
+  var spAt = 0, spBig = {};
+  async function spShow(i) {
+    var n = SP.rows.length; if (!n) return;
+    spAt = (i + n) % n;
+    var p = SP.rows[spAt], img = $("spLbImg");
+    img.src = SP.urls[thumbOf(p.file_path)] || ""; // 먼저 작은 사진, 큰 사진이 오면 바꾼다
+    $("spLbCap").textContent = p.title + " · " + p.date;
+    $("spLbCount").textContent = (spAt + 1) + " / " + n;
+    $("spLbPick").checked = !!SP.pick[p.id];
+    if (!$("spLb").open) $("spLb").showModal();
+    var big = spBig[p.file_path];
+    if (!big) {
+      var s = await sb.storage.from(SPB).createSignedUrl(p.file_path, 3600);
+      if (s.error) return;
+      big = spBig[p.file_path] = s.data.signedUrl;
+    }
+    if (SP.rows[spAt] === p) img.src = big;
+  }
+  $("spList").onclick = function (e) {
+    var b = e.target.closest(".spimg,.spopen"); if (b) spShow(+b.getAttribute("data-i"));
+  };
+  $("spLbPrev").onclick = function () { spShow(spAt - 1); };
+  $("spLbNext").onclick = function () { spShow(spAt + 1); };
+  $("spLbClose").onclick = function () { $("spLb").close(); };
+  $("spLb").addEventListener("click", function (e) { if (e.target === this) this.close(); });
+  $("spLb").addEventListener("keydown", function (e) {
+    if (e.key === "ArrowLeft") { e.preventDefault(); spShow(spAt - 1); }
+    else if (e.key === "ArrowRight") { e.preventDefault(); spShow(spAt + 1); }
+  });
+  var spX = null;
+  $("spLb").addEventListener("touchstart", function (e) { spX = e.touches[0].clientX; }, { passive: true });
+  $("spLb").addEventListener("touchend", function (e) {
+    if (spX == null) return; var d = e.changedTouches[0].clientX - spX; spX = null;
+    if (Math.abs(d) > 50) spShow(spAt + (d < 0 ? 1 : -1));
+  });
+  $("spLbPick").onchange = function () {
+    var p = SP.rows[spAt]; if (!p) return;
+    if (this.checked) SP.pick[p.id] = 1; else delete SP.pick[p.id];
+    var c = $("spList").querySelector('input[data-id="' + p.id + '"]'); if (c) c.checked = this.checked;
+    spCount();
   };
   async function spUpload(files) {
     files = [].filter.call(files || [], function (f) { return /^image\//.test(f.type); });

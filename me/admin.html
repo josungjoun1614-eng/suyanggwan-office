@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#ff4a1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612062200">
-<link rel="stylesheet" href="admin.css?v=202612062200">
+<link rel="stylesheet" href="style.css?v=202612062300">
+<link rel="stylesheet" href="admin.css?v=202612062300">
 </head>
 <body>
 <header class="top">
@@ -79,6 +79,17 @@
         <button class="btn danger" type="button" id="spDel" disabled>고른 것 삭제</button>
       </div>
       <ul class="spgrid" id="spList"></ul>
+      <dialog class="splb" id="spLb" aria-label="사진 크게 보기">
+        <img id="spLbImg" alt="">
+        <div class="splbbar">
+          <label class="chk"><input type="checkbox" id="spLbPick"> 고르기</label>
+          <span id="spLbCap"></span>
+          <span class="num" id="spLbCount"></span>
+        </div>
+        <button type="button" class="splbx" id="spLbClose" aria-label="닫기">✕</button>
+        <button type="button" class="splbn prev" id="spLbPrev" aria-label="이전 사진">‹</button>
+        <button type="button" class="splbn next" id="spLbNext" aria-label="다음 사진">›</button>
+      </dialog>
     </section>
 
     <form id="pf" class="box">
@@ -132,8 +143,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="../config.js?v=202612062200"></script>
-<script src="site.js?v=202612062200"></script>
-<script src="admin.js?v=202612062200"></script>
+<script src="../config.js?v=202612062300"></script>
+<script src="site.js?v=202612062300"></script>
+<script src="admin.js?v=202612062300"></script>
 </body>
 </html>
