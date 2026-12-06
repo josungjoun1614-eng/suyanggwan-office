@@ -4,7 +4,8 @@
   var sb = window.supabase.createClient(C.url, C.key);
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var KIND = /^#(video|photo|file)$/.test(location.hash) ? location.hash.slice(1) : "video", POSTS = [], EDIT = null; // EDIT: 고치는 중인 글 (없으면 새 글)
+  var QUICK = location.hash === "#sphoto";
+  var KIND = QUICK ? "photo" : /^#(video|photo|file)$/.test(location.hash) ? location.hash.slice(1) : "video", POSTS = [], EDIT = null; // EDIT: 고치는 중인 글 (없으면 새 글)
   var today = function () { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   var size = function (n) { return n > 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB"; };
   var isYt = function (s) { return /(?:youtu\.be\/|youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/|live\/))[\w-]{11}/.test(s); };
@@ -44,7 +45,7 @@
     $("out").onclick = async function () { await sb.auth.signOut(); start(); };
     if (!(p.active && p.role === "관리자")) { show(null); msg("관리자 계정만 홈페이지에 글을 올릴 수 있습니다. 사무 자동화 관리자에게 문의하세요."); return; }
     show("panel");
-    setKind(KIND);
+    setKind(KIND, QUICK);
     load();
   }
 
@@ -68,15 +69,17 @@
   var VIEW = "";
   var PICK = {};
 
-  function setKind(k) {
-    if (EDIT && EDIT.kind !== k) endEdit();
-    KIND = k;
+  // QUICK: '수양관 사진 올리기' 탭 — 수양관과 사진만 고르는 간단한 사진 올리기
+  function setKind(k, q) {
+    if (EDIT && (EDIT.kind !== k || q)) endEdit();
+    KIND = k; QUICK = !!q && k === "photo";
     var alb = k === "photo" || k === "video"; // 사진·영상은 수양관별로 전시된다
     $("psiteL").hidden = !alb; $("pcatL").hidden = alb;
     $("bulk").hidden = !alb;
-    document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-k") === k)); });
+    document.querySelectorAll(".tabs button").forEach(function (b) { b.setAttribute("aria-selected", String(b.getAttribute("data-k") === k && b.hasAttribute("data-q") === QUICK)); });
     $("pf").setAttribute("data-kind", k);
-    $("ftitle").textContent = EDIT ? "'" + EDIT.title + "' 고치기" : NAMES[k][0];
+    $("pf").toggleAttribute("data-quick", QUICK);
+    $("ftitle").textContent = EDIT ? "'" + EDIT.title + "' 고치기" : QUICK ? "수양관 사진 올리기" : NAMES[k][0];
     $("srcLegend").textContent = NAMES[k][1];
     $("fileHint").textContent = EDIT && k === "photo" ? "사진을 바꾸려면 한 장만 고르세요" : NAMES[k][2];
     $("pfile").accept = NAMES[k][3];
@@ -86,7 +89,7 @@
     $("perr").textContent = "";
     drawList();
   }
-  document.querySelector(".tabs").onclick = function (e) { var b = e.target.closest("button"); if (b) setKind(b.getAttribute("data-k")); };
+  document.querySelector(".tabs").onclick = function (e) { var b = e.target.closest("button"); if (b) setKind(b.getAttribute("data-k"), b.hasAttribute("data-q")); };
 
   async function load() {
     var r = await sb.from("me_posts").select("*").order("date", { ascending: false }).order("created_at", { ascending: false });

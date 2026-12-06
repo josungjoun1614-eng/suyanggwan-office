@@ -26,7 +26,7 @@
       '<p class="desc">' + esc(p.desc) + "</p>" +
       '<span class="map">사이트 열기 ↗</span></a>';
   }).join("") +
-    '<a class="card hcard upf" href="admin.html#photo"><span class="shine" aria-hidden="true"></span>' +
+    '<a class="card hcard upf" href="admin.html#sphoto"><span class="shine" aria-hidden="true"></span>' +
     '<span class="upico" aria-hidden="true">📂</span>' +
     "<h3>수양관 사진 올리기</h3>" +
     '<p class="region">사진 전시실 · 관리자</p>' +
