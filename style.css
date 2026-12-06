@@ -256,3 +256,15 @@ header.top nav a.on{border-image:linear-gradient(var(--ledang),#ff004c,#ff7a00,#
 @keyframes homeflow{to{background-position:0 0,-200% 0}}
 @media(max-width:600px){.homebtn{order:3;margin-left:0}}
 @media(prefers-reduced-motion:reduce){.homebtn{animation:none}}
+/* 요약 숫자 칸: 레이저 7파장 */
+.kpis{--led:linear-gradient(90deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#7a5cff,#ff00d4,#ff004c);--led-deep:linear-gradient(90deg,#e0003c,#e05a00,#c79a00,#00a85a,#0090c8,#5b3dff,#c800a8,#e0003c);position:relative;isolation:isolate;border-top-color:transparent;border-bottom-color:transparent}
+.kpis::before,.kpis::after{content:"";position:absolute;left:0;right:0;height:2px;pointer-events:none;background:var(--led);background-size:200% 100%;filter:saturate(1.3) drop-shadow(0 0 5px rgba(122,92,255,.7));animation:ledflow 4s linear infinite}
+.kpis::before{top:-1px}.kpis::after{bottom:-1px;animation-direction:reverse}
+.kpis>*{position:relative}
+.kpis>*:not(:first-child)::before{content:"";position:absolute;left:-1px;top:10%;bottom:10%;width:1px;pointer-events:none;background:linear-gradient(180deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#7a5cff,#ff00d4,#ff004c);background-size:100% 200%;opacity:.75;animation:ledflowv 3s linear infinite}
+.kpis>*:not(.bad) b{background:var(--led-deep);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ledflow 6s linear infinite;filter:saturate(1.2)}
+.kpis>*:nth-child(2n) b{animation-delay:-1.5s}.kpis>*:nth-child(3n) b{animation-delay:-3s}
+.kpis .bad b{text-shadow:0 0 10px color-mix(in srgb,var(--bad) 45%,transparent)}
+@keyframes ledflowv{to{background-position:0 -200%}}
+@media (max-width:600px){.kpis>*:nth-child(odd)::before{display:none}}
+@media (prefers-reduced-motion:reduce){.kpis::before,.kpis::after,.kpis>*::before,.kpis b{animation:none}}
