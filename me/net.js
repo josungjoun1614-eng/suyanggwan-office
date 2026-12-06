@@ -1,6 +1,6 @@
 /* 네트워크 데이터 통신 — 인터넷·라우터·스위치·기기들이 빛 신호(패킷)를 주고받는 움직이는 화면 */
 (function () {
-var cv = document.getElementById("netCanvas");
+function setup(cv, bare) {
 if (!cv || !cv.getContext) return;
 var ctx = cv.getContext("2d");
 var EN = window.ME_LANG === "en";
@@ -86,7 +86,7 @@ function spawn() {
 
 function size() {
   var r = cv.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
-  W = r.width; H = r.width * 0.56; cv.style.height = H + "px";
+  W = r.width; H = r.width * 0.56; if (!bare) cv.style.height = H + "px";
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   ctx.setTransform(dpr * W / 1000, 0, 0, dpr * W / 1000, 0, 0);
 }
@@ -95,7 +95,7 @@ function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x 
 function rainbow(x, y, w, h) { var g = ctx.createLinearGradient(x, y, x + w, y + h), o = (t * 0.15) % 1; for (var s = 0; s < COL.length; s++) g.addColorStop(((s / COL.length) + o) % 1, COL[s]); return g; }
 
 function draw() {
-  var g = ctx.createLinearGradient(0, 0, 1000, 560); g.addColorStop(0, "#050d1a"); g.addColorStop(1, "#0d0620"); ctx.fillStyle = g; ctx.fillRect(0, 0, 1000, 560);
+  if (bare) ctx.clearRect(0, 0, 1000, 560); else { var g = ctx.createLinearGradient(0, 0, 1000, 560); g.addColorStop(0, "#050d1a"); g.addColorStop(1, "#0d0620"); ctx.fillStyle = g; ctx.fillRect(0, 0, 1000, 560); }
   // 별처럼 깔린 점
   ctx.fillStyle = "rgba(120,180,255,.10)";
   for (var gx = 12; gx < 1000; gx += 28) for (var gy = 12; gy < 560; gy += 28) ctx.fillRect(gx, gy, 1.4, 1.4);
@@ -185,4 +185,7 @@ addEventListener("resize", function () { size(); draw(); });
 if ("IntersectionObserver" in window) new IntersectionObserver(function (es) { es.forEach(function (e) { e.isIntersecting ? start() : stop(); }); }, { threshold: 0.1 }).observe(cv);
 else start();
 document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else if (cv.getBoundingClientRect().top < innerHeight) start(); });
+}
+setup(document.getElementById("netCanvas"), false);
+setup(document.getElementById("heroNet"), true);
 })();

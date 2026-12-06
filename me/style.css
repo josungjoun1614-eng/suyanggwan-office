@@ -405,3 +405,8 @@ html[lang=en] .big{word-break:normal}
 @media(max-width:900px){.herochip{width:130%;right:-15%;bottom:0;opacity:.6}}
 /* 첫 화면 큰 이름: 맑은 고딕 (윈도우 글꼴, 없는 기기에서는 비슷한 고딕) */
 .hero h1{font-family:'Malgun Gothic','맑은 고딕','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-weight:700;letter-spacing:-.01em}
+
+/* 첫 화면: 반도체(오른쪽)와 네트워크(그 옆) 나란히 */
+.hero .herochip#heroChip{right:-1%;bottom:6%;width:min(44%,660px)}
+.hero .heronet{right:40%;bottom:-7%;width:min(42%,620px);opacity:.75}
+@media(max-width:900px){.hero .herochip#heroChip{width:78%;right:-12%;bottom:0;opacity:.6}.hero .heronet{width:78%;right:auto;left:-12%;bottom:0;opacity:.5}}
