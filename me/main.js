@@ -29,8 +29,8 @@
     '<a class="card hcard upf" href="admin.html#sphoto"><span class="shine" aria-hidden="true"></span>' +
     '<span class="upico" aria-hidden="true">📂</span>' +
     "<h3>수양관 사진 올리기</h3>" +
-    '<p class="region">사진 전시실 · 관리자</p>' +
-    '<p class="desc">수양관 사진을 골라 올리면 사진 전시실의 해당 수양관 폴더에 바로 들어갑니다. 관리자 로그인이 필요합니다.</p>' +
+    '<p class="region">관리자 전용 보관함</p>' +
+    '<p class="desc">수양관별 사진을 따로 모아 두는 관리자 전용 보관함입니다. 홈페이지에는 나오지 않으며, 관리자 로그인이 필요합니다.</p>' +
     '<span class="map">사진 올리러 가기 →</span></a>';
 
   // 홀로그램 카드: 마우스를 따라 살짝 기울어짐

@@ -69,10 +69,126 @@
   var VIEW = "";
   var PICK = {};
 
-  // QUICK: '수양관 사진 올리기' 탭 — 수양관과 사진만 고르는 간단한 사진 올리기
+  // ── 수양관 사진 올리기: 사진 전시실과 따로, 관리자만 보는 보관함 (표 me_site_photos · me-private 의 sphoto/) ──
+  var SP = { site: PLACES[0] || OTHER, rows: [], pick: {}, urls: {}, loaded: false }, SPB = "me-private";
+  var spName = function (s) { return s === OTHER ? "기타" : s; };
+  $("spDate").value = today();
+  function spSites() {
+    $("spSites").innerHTML = PLACES.concat([OTHER]).map(function (n) {
+      return '<button type="button" data-s="' + esc(n) + '" aria-pressed="' + (n === SP.site) + '">' + esc(spName(n)) + "</button>";
+    }).join("");
+  }
+  $("spSites").onclick = function (e) {
+    var b = e.target.closest("button"); if (!b) return;
+    SP.site = b.getAttribute("data-s"); SP.pick = {}; spSites(); spLoad();
+  };
+  async function spLoad() {
+    var site = SP.site;
+    $("spHead").textContent = spName(site) + " · 불러오는 중…"; $("spList").innerHTML = "";
+    var r = await sb.from("me_site_photos").select("id,title,date,file_path,file_size").eq("site", site)
+      .order("date", { ascending: false }).order("created_at", { ascending: false });
+    if (site !== SP.site) return; // 그새 다른 수양관을 눌렀다
+    if (r.error) { $("spHead").textContent = "불러오지 못했습니다: " + r.error.message; return; }
+    SP.rows = r.data || [];
+    var need = SP.rows.map(function (p) { return thumbOf(p.file_path); }).filter(function (p) { return !SP.urls[p]; });
+    for (var i = 0; i < need.length; i += 100) {
+      var s = await sb.storage.from(SPB).createSignedUrls(need.slice(i, i + 100), 6 * 3600);
+      (s.data || []).forEach(function (x) { if (x.signedUrl) SP.urls[x.path] = x.signedUrl; });
+    }
+    if (site !== SP.site) return;
+    spDraw();
+  }
+  function spDraw() {
+    $("spList").innerHTML = SP.rows.length ? SP.rows.map(function (p) {
+      return '<li><label class="pick"><input type="checkbox" data-id="' + esc(p.id) + '"' + (SP.pick[p.id] ? " checked" : "") +
+        ' aria-label="' + esc(p.title) + ' 고르기"><img src="' + esc(SP.urls[thumbOf(p.file_path)] || "") + '" alt="" loading="lazy"></label>' +
+        '<button type="button" class="spopen" data-p="' + esc(p.file_path) + '" title="' + esc(p.title) + ' 크게 보기">' + esc(p.date) + " ↗</button></li>";
+    }).join("") : '<li class="empty">아직 올린 사진이 없습니다.</li>';
+    spCount();
+  }
+  function spCount() {
+    var n = Object.keys(SP.pick).length;
+    $("spHead").textContent = spName(SP.site) + " 사진 " + SP.rows.length + "장";
+    $("spAll").checked = SP.rows.length > 0 && n === SP.rows.length;
+    $("spDel").disabled = !n;
+    $("spDel").textContent = n ? "고른 사진 " + n + "장 삭제" : "고른 것 삭제";
+  }
+  $("spList").addEventListener("change", function (e) {
+    var c = e.target.closest("input"); if (!c) return;
+    if (c.checked) SP.pick[c.getAttribute("data-id")] = 1; else delete SP.pick[c.getAttribute("data-id")];
+    spCount();
+  });
+  $("spAll").onchange = function () {
+    var on = this.checked; SP.pick = {};
+    if (on) SP.rows.forEach(function (p) { SP.pick[p.id] = 1; });
+    $("spList").querySelectorAll("input").forEach(function (c) { c.checked = on; });
+    spCount();
+  };
+  $("spList").onclick = async function (e) {
+    var b = e.target.closest(".spopen"); if (!b) return;
+    var w = window.open("", "_blank");
+    var s = await sb.storage.from(SPB).createSignedUrl(b.getAttribute("data-p"), 600);
+    if (s.error) { if (w) w.close(); alert("사진을 열지 못했습니다: " + s.error.message); return; }
+    if (w) w.location = s.data.signedUrl; else location.href = s.data.signedUrl;
+  };
+  async function spUpload(files) {
+    files = [].filter.call(files || [], function (f) { return /^image\//.test(f.type); });
+    if (!files.length) return;
+    var site = SP.site, date = $("spDate").value || today(), ok = 0, bad = [];
+    $("spFile").disabled = true;
+    for (var i = 0; i < files.length; i++) {
+      var f = files[i], paths = [];
+      $("spProg").textContent = "'" + spName(site) + "'에 올리는 중… " + (i + 1) + " / " + files.length;
+      try {
+        var full = await toJpeg(f, 2000, 0.85), th = await toJpeg(f, 640, 0.8);
+        var rnd = crypto.randomUUID ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2);
+        var path = "sphoto/" + date.slice(0, 7) + "/" + rnd + ".jpg";
+        var u = await sb.storage.from(SPB).upload(path, full, { contentType: "image/jpeg" });
+        if (u.error) throw u.error; paths.push(path);
+        u = await sb.storage.from(SPB).upload(thumbOf(path), th, { contentType: "image/jpeg" });
+        if (u.error) throw u.error; paths.push(thumbOf(path));
+        var r = await sb.from("me_site_photos").insert({ site: site, title: (f.name.replace(/\.[^.]+$/, "") || "사진").slice(0, 200), date: date, file_path: path, file_size: full.size });
+        if (r.error) throw r.error;
+        ok++;
+      } catch (err) {
+        bad.push(f.name + " (" + (err.message || err) + ")");
+        if (paths.length) await sb.storage.from(SPB).remove(paths);
+      }
+    }
+    $("spFile").disabled = false; $("spFile").value = "";
+    $("spProg").textContent = ok + "장을 '" + spName(site) + "'에 올렸습니다." + (bad.length ? " 실패 " + bad.length + "장: " + bad.join(", ") : "");
+    if (site === SP.site) spLoad();
+  }
+  $("spFile").onchange = function () { spUpload(this.files); };
+  ["dragenter", "dragover"].forEach(function (t) { $("spDrop").addEventListener(t, function (e) { e.preventDefault(); this.classList.add("on"); }); });
+  ["dragleave", "drop"].forEach(function (t) { $("spDrop").addEventListener(t, function () { this.classList.remove("on"); }); });
+  $("spDrop").addEventListener("drop", function (e) { e.preventDefault(); spUpload(e.dataTransfer.files); });
+  $("spDel").onclick = async function () {
+    var ids = Object.keys(SP.pick), b = this;
+    if (!ids.length) return;
+    if (!confirm("고른 사진 " + ids.length + "장을 모두 삭제할까요?\n되돌릴 수 없습니다.")) return;
+    b.disabled = true; b.textContent = "삭제하는 중…";
+    var gone = [], err = "";
+    for (var i = 0; i < ids.length; i += 100) {
+      var r = await sb.from("me_site_photos").delete().in("id", ids.slice(i, i + 100)).select("id,file_path");
+      if (r.error) { err = r.error.message; break; }
+      gone = gone.concat(r.data || []);
+    }
+    var paths = [];
+    gone.forEach(function (p) { paths.push(p.file_path, thumbOf(p.file_path)); });
+    for (var j = 0; j < paths.length; j += 100) await sb.storage.from(SPB).remove(paths.slice(j, j + 100));
+    SP.pick = {};
+    await spLoad();
+    if (err || !gone.length) alert("삭제하지 못했습니다: " + (err || "삭제 권한이 없습니다.") + (gone.length ? "\n(" + gone.length + "장은 삭제됨)" : ""));
+    else $("spProg").textContent = "사진 " + gone.length + "장을 삭제했습니다.";
+  };
+
+  // QUICK: '수양관 사진 올리기' 탭 — 위의 별도 보관함 화면을 보여 준다
   function setKind(k, q) {
     if (EDIT && (EDIT.kind !== k || q)) endEdit();
     KIND = k; QUICK = !!q && k === "photo";
+    $("panel").toggleAttribute("data-quick", QUICK);
+    if (QUICK && !SP.loaded) { SP.loaded = true; spSites(); spLoad(); }
     var alb = k === "photo" || k === "video"; // 사진·영상은 수양관별로 전시된다
     $("psiteL").hidden = !alb; $("pcatL").hidden = alb;
     $("bulk").hidden = !alb;

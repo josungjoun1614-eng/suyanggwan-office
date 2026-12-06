@@ -58,9 +58,27 @@
 .who{margin-left:auto;display:flex;align-items:center;gap:12px;font-size:15px}
 .who button{min-height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
 .posts li:has(.pickv){grid-template-columns:28px 1fr auto}.pickv input{position:static}@media(max-width:520px){.posts li:has(.pickv){grid-template-columns:28px 1fr}.posts li:has(.pickv) .acts{grid-column:2}}
-/* 수양관 사진 올리기 탭: 수양관 + 날짜 + 사진만 */
-#pf[data-quick] label:has(#ptitle),#pf[data-quick] label:has(#pdesc),#pf[data-quick] .or{display:none}
-#pf[data-quick] #psite{font-size:17px;font-weight:700}
 /* 고른 것 한꺼번에 삭제 */
 .btn.danger{margin-left:auto;border-color:#d93025;background:#d93025;color:#fff}
 .btn.danger:disabled{border-color:var(--line);background:var(--bg);color:var(--mute);cursor:default}
+/* 수양관 사진 올리기: 별도 보관함 화면 */
+#panel:not([data-quick]) #sp{display:none}
+#panel[data-quick]>:not(.tabs):not(#sp){display:none}
+.sp .note{margin:4px 0 14px}
+.spsites{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+.spsites button{min-height:42px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:inherit;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.spsites button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.spdrop{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px;padding:30px 16px;border:2px dashed var(--line);border-radius:16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.spdrop:hover,.spdrop.on{border-color:var(--ink);background:color-mix(in srgb,var(--ink) 5%,transparent)}
+.spdrop input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.spdrop b{font-size:18px}.spdrop span{color:var(--mute);font-size:14px}
+.spbar{margin:0 0 12px}
+.spgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:0;padding:0;list-style:none}
+.spgrid li{display:flex;flex-direction:column;gap:4px}
+.spgrid .pick{position:relative;display:block;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:var(--line);cursor:pointer}
+.spgrid .pick img{width:100%;height:100%;object-fit:cover;display:block}
+.spgrid .pick input{position:absolute;top:8px;left:8px;width:22px;height:22px;accent-color:#d93025}
+.spgrid .pick:has(input:checked){outline:3px solid #d93025;outline-offset:-3px}
+.spopen{border:0;background:none;padding:2px 0;color:var(--mute);font:inherit;font-size:13px;text-align:left;cursor:pointer}
+.spopen:hover{color:var(--ink)}
+.spgrid .empty{grid-column:1/-1;color:var(--mute);padding:20px 0}

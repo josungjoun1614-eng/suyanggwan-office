@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#ff4a1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612061700">
-<link rel="stylesheet" href="admin.css?v=202612061700">
+<link rel="stylesheet" href="style.css?v=202612061800">
+<link rel="stylesheet" href="admin.css?v=202612061800">
 </head>
 <body>
 <header class="top">
@@ -56,6 +56,30 @@
       <button type="button" role="tab" data-k="file" aria-selected="false">자료실</button>
       <button type="button" role="tab" data-k="photo" data-q aria-selected="false">📂 수양관 사진 올리기</button>
     </div>
+
+    <!-- 수양관 사진 올리기: 사진 전시실과 따로, 관리자만 보는 보관함 -->
+    <section id="sp" class="sp">
+      <div class="box">
+        <h2>수양관 사진 올리기</h2>
+        <p class="note">여기 올린 사진은 홈페이지에 나오지 않습니다. 관리자만 이 화면에서 수양관별로 봅니다.</p>
+        <div class="spsites" id="spSites" role="group" aria-label="수양관"></div>
+        <div class="row">
+          <label>날짜<input id="spDate" type="date"></label>
+        </div>
+        <label class="spdrop" id="spDrop">
+          <input id="spFile" type="file" accept="image/*" multiple>
+          <b>📷 사진 고르기</b>
+          <span>여러 장을 한 번에 고르거나 여기로 끌어다 놓으세요 · 자동으로 줄여서 올립니다</span>
+        </label>
+        <p class="note" id="spProg" role="status"></p>
+      </div>
+      <h2 class="listh" id="spHead"></h2>
+      <div class="bulkrow spbar">
+        <label class="chk"><input type="checkbox" id="spAll"> 모두 고르기</label>
+        <button class="btn danger" type="button" id="spDel" disabled>고른 것 삭제</button>
+      </div>
+      <ul class="spgrid" id="spList"></ul>
+    </section>
 
     <form id="pf" class="box">
       <h2 id="ftitle">홍보 영상 올리기</h2>
@@ -106,8 +130,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="../config.js?v=202612061700"></script>
-<script src="site.js?v=202612061700"></script>
-<script src="admin.js?v=202612061700"></script>
+<script src="../config.js?v=202612061800"></script>
+<script src="site.js?v=202612061800"></script>
+<script src="admin.js?v=202612061800"></script>
 </body>
 </html>
