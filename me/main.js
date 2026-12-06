@@ -88,10 +88,7 @@
   addEventListener("hashchange", rowRoute); rowRoute();
   var albums = function (o) { // o: sec, head, list, other, unit, what, cover(item), grid, item(item,i), empty
     var all = [], open = null;
-    // o.extra: 수양관 말고 따로 두는 앨범 (예: 결혼 사진) — 수양관 폴더들보다 앞에 나온다
-    var NAMES = (o.extra || []).concat(PLACES);
-    var placeOf = function (d) { return NAMES.indexOf(d.cat) >= 0 ? d.cat : o.other; };
-    var label = function (n) { return (o.extra || []).indexOf(n) >= 0 ? "💍 " + n : n; };
+    var placeOf = function (d) { return PLACES.indexOf(d.cat) >= 0 ? d.cat : o.other; };
     var link = function (n) { return "#" + o.sec + "/" + encodeURIComponent(n); };
     var draw = function () {
       // o.folder: 처음에는 폴더 하나만 보이고, 열면 수양관 폴더들이 나온다
@@ -106,16 +103,16 @@
       if (open && open !== o.folder) {
         var list = open === o.all ? all : all.filter(function (d) { return placeOf(d) === open; }); // o.all: 모든 수양관을 모은 폴더
         if (o.onOpen) o.onOpen(list);
-        $(o.head).innerHTML = '<a class="back" href="' + (o.folder ? link(o.folder) : "#" + o.sec) + '">← 수양관 목록</a><h3>' + esc(label(open)) + '</h3><span class="note">' + list.length + o.unit + "</span>";
+        $(o.head).innerHTML = '<a class="back" href="' + (o.folder ? link(o.folder) : "#" + o.sec) + '">← 수양관 목록</a><h3>' + esc(open) + '</h3><span class="note">' + list.length + o.unit + "</span>";
         $(o.list).className = o.grid;
-        $(o.list).innerHTML = list.length ? list.map(o.item).join("") : '<p class="empty">' + todo(((o.extra || []).indexOf(open) >= 0 ? open : "이 수양관 " + o.what) + "이 준비되면 이곳에서 볼 수 있습니다.") + "</p>";
+        $(o.list).innerHTML = list.length ? list.map(o.item).join("") : '<p class="empty">' + todo("이 수양관 " + o.what + "이 준비되면 이곳에서 볼 수 있습니다.") + "</p>";
         return;
       }
       if (o.onOpen) o.onOpen([]);
       $(o.head).innerHTML = (o.folder ? '<a class="back" href="#' + o.sec + '">← 폴더 닫기</a><h3>📁 ' + esc(o.folder) + "</h3>" : "") +
         '<p class="note">수양관을 누르면 그곳 ' + o.what + "만 모아 볼 수 있습니다.</p>";
       $(o.list).className = "agrid";
-      var names = NAMES.slice();
+      var names = PLACES.slice();
       if (all.some(function (d) { return placeOf(d) === o.other; })) names.push(o.other);
       var head = "";
       if (o.all && all.length) head = '<a class="alb allb" href="#' + o.sec + "/" + encodeURIComponent(o.all) + '">' + o.cover(all[0]) +
@@ -124,13 +121,13 @@
         var list = all.filter(function (d) { return placeOf(d) === n; }), c = list[0];
         return '<a class="alb' + (list.length ? "" : " none") + '" href="#' + o.sec + "/" + encodeURIComponent(n) + '">' +
           (c ? o.cover(c) : '<span class="ph0" aria-hidden="true"></span>') +
-          '<span class="acap"><b>' + esc(label(n)) + '</b><span class="num">' + (list.length ? list.length + o.unit : "준비 중") + "</span></span></a>";
+          '<span class="acap"><b>' + esc(n) + '</b><span class="num">' + (list.length ? list.length + o.unit : "준비 중") + "</span></span></a>";
       }).join("");
     };
     var route = function (scroll) {
       var m = new RegExp("^#" + o.sec + "/(.+)$").exec(location.hash), n = null, was = open;
       if (m) { try { n = decodeURIComponent(m[1]); } catch (e) {} }
-      if (n && NAMES.indexOf(n) < 0 && n !== o.other && n !== o.all && n !== o.folder) n = null;
+      if (n && PLACES.indexOf(n) < 0 && n !== o.other && n !== o.all && n !== o.folder) n = null;
       open = n; draw();
       if (scroll && (open || (was && location.hash === "#" + o.sec))) $(o.sec).scrollIntoView();
     };
@@ -170,7 +167,7 @@
 
   // 사진 전시실: 앨범을 열면 미리보기 격자 + 크게 보기(앞뒤 넘기기, 키보드 ←→, 휴대폰 밀기)
   var shown = [], at = 0, lb = $("lb");
-  var PHO = albums({ sec: "gallery", head: "phoHead", list: "phoList", other: "기타 사진", all: "전체 사진", folder: "사진 전시실", extra: S.albums || [], unit: "장", what: "사진", grid: "pgrid",
+  var PHO = albums({ sec: "gallery", head: "phoHead", list: "phoList", other: "기타 사진", all: "전체 사진", folder: "사진 전시실", unit: "장", what: "사진", grid: "pgrid",
     onOpen: function (list) { shown = list; },
     cover: function (p) { return '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="" loading="lazy" decoding="async">'; },
     item: function (p, i) {
