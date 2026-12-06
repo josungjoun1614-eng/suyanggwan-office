@@ -373,3 +373,4 @@ html[lang=en] .big{word-break:normal}
 @media(max-width:720px){.langsw a{min-height:38px;min-width:46px;font-size:14px}}
 
 .langsw a{display:inline-grid;place-items:center;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.hero .eyebrow{width:fit-content;max-width:100%;background:linear-gradient(90deg,#ff6b8f,#ffb066,#fff07a,#7dffb6,#6fe3ff,#a99bff,#ff8be8,#ff6b8f);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px rgba(169,155,255,.5));animation:ledflow 4s linear infinite;line-height:1.3}
