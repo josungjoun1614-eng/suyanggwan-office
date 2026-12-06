@@ -251,7 +251,25 @@
     return "";
   };
   var libShown = [], fv = $("fv");
-  var setLib = filtered("libCats", function (list) {
+  // 자료실도 폴더 하나로: 처음엔 폴더만 보이고, 누르면(#library/자료실) 자료 목록이 열린다
+  var LIBF = "자료실", libAll = [], libOpen = false;
+  var drawLibFolder = function () {
+    $("libFolder").hidden = libOpen; $("libBody").hidden = !libOpen; $("libCats").hidden = !libOpen;
+    $("libHead").innerHTML = libOpen
+      ? '<a class="back" href="#library">← 폴더 닫기</a><h3>📁 ' + esc(LIBF) + '</h3><span class="note">' + libAll.length + "개</span>"
+      : '<p class="note">폴더를 누르면 자료 목록을 볼 수 있습니다.</p>';
+    $("libFolder").innerHTML = libOpen ? "" : '<a class="alb allb rootb libf" href="#library/' + encodeURIComponent(LIBF) + '"><span class="ph0" aria-hidden="true"></span>' +
+      '<span class="libicon" aria-hidden="true">📂</span><span class="acap"><b>📁 ' + esc(LIBF) + '</b><span class="num">' + (libAll.length ? libAll.length + "개" : "준비 중") + "</span></span></a>";
+  };
+  var libRoute = function (scroll) {
+    var was = libOpen, h = location.hash;
+    libOpen = h === "#library/" + encodeURIComponent(LIBF) || h === "#library/" + LIBF;
+    drawLibFolder();
+    if (scroll && (libOpen || (was && h === "#library"))) $("library").scrollIntoView();
+  };
+  addEventListener("hashchange", function () { libRoute(true); });
+  var setLib = function (list) { libAll = list; setLib0(list); drawLibFolder(); };
+  var setLib0 = filtered("libCats", function (list) {
     libShown = list;
     $("libList").innerHTML = list.length ? list.map(function (d, i) {
       var isFile = !!(d.file || d.priv), href = safeUrl(d.file || d.url), vk = viewKind(d);
@@ -352,7 +370,7 @@
   fv.addEventListener("close", function () { if (fv.open) return; $("fvBody").innerHTML = ""; document.body.style.overflow = ""; }); // 바로 다른 자료를 열었으면 지우지 않음
 
   var baseVids = S.videos || [], baseLib = S.library || [], basePho = S.photos || [];
-  setVids(baseVids); setLib(baseLib); setPhotos(basePho); route(true);
+  setVids(baseVids); setLib(baseLib); setPhotos(basePho); route(true); libRoute(true);
 
   // 관리자가 올린 글(Supabase me_posts)을 더한다. 실패해도 site.js 내용은 그대로 보인다.
   var C = window.OW_CONFIG;
