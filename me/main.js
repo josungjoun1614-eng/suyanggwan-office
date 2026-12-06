@@ -25,7 +25,13 @@
       '<p class="region">' + p.tags.map(esc).join(" · ") + "</p>" +
       '<p class="desc">' + esc(p.desc) + "</p>" +
       '<span class="map">사이트 열기 ↗</span></a>';
-  }).join("");
+  }).join("") +
+    '<a class="card hcard upf" href="admin.html#photo"><span class="shine" aria-hidden="true"></span>' +
+    '<span class="upico" aria-hidden="true">📂</span>' +
+    "<h3>수양관 사진 올리기</h3>" +
+    '<p class="region">사진 전시실 · 관리자</p>' +
+    '<p class="desc">수양관 사진을 골라 올리면 사진 전시실의 해당 수양관 폴더에 바로 들어갑니다. 관리자 로그인이 필요합니다.</p>' +
+    '<span class="map">사진 올리러 가기 →</span></a>';
 
   // 홀로그램 카드: 마우스를 따라 살짝 기울어짐
   if (matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) {

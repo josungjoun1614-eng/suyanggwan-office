@@ -343,3 +343,7 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
   .mediarow[data-open=""] .alb.libf .libicon{font-size:44px}
 }
 .mediarow[data-open=""] #phoHead,.mediarow[data-open=""] #vidHead,.mediarow[data-open=""] #libHead{margin:0 0 14px}
+/* 만든 것: 수양관 사진 올리기 폴더 */
+.card.upf{border-style:dashed;border-color:var(--ink)}
+.card.upf .upico{font-size:34px;line-height:1}
+.card.upf .map{font-weight:800}

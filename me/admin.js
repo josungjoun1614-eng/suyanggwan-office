@@ -4,7 +4,7 @@
   var sb = window.supabase.createClient(C.url, C.key);
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var KIND = "video", POSTS = [], EDIT = null; // EDIT: 고치는 중인 글 (없으면 새 글)
+  var KIND = /^#(video|photo|file)$/.test(location.hash) ? location.hash.slice(1) : "video", POSTS = [], EDIT = null; // EDIT: 고치는 중인 글 (없으면 새 글)
   var today = function () { var d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
   var size = function (n) { return n > 1048576 ? (n / 1048576).toFixed(1) + "MB" : Math.max(1, Math.round(n / 1024)) + "KB"; };
   var isYt = function (s) { return /(?:youtu\.be\/|youtube\.com\/(?:watch\?.*v=|embed\/|shorts\/|live\/))[\w-]{11}/.test(s); };
