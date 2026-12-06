@@ -129,7 +129,7 @@
     if (v.file) return '<video controls preload="metadata" playsinline src="' + esc(safeUrl(v.file)) + '"></video>';
     return '<div class="vnone">' + todo("영상 준비 중") + "</div>";
   };
-  var VID = albums({ sec: "videos", head: "vidHead", list: "vidList", other: "기타 영상", unit: "개", what: "영상", grid: "vgrid",
+  var VID = albums({ sec: "videos", head: "vidHead", list: "vidList", other: "기타 영상", folder: "홍보 영상", unit: "개", what: "영상", grid: "vgrid",
     cover: function (v) {
       var id = ytId(v.youtube);
       return (id ? '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy">'
