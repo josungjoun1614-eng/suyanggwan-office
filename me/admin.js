@@ -153,7 +153,33 @@
     $("pmoveBtn").textContent = "고른 " + (KIND === "photo" ? "사진" : "영상") + "을 이 수양관으로";
     $("pall").checked = total > 0 && n === total;
     $("pmoveBtn").disabled = !n;
+    $("pdelBtn").textContent = n ? "고른 " + (KIND === "photo" ? "사진 " + n + "장" : "영상 " + n + "개") + " 삭제" : "고른 것 삭제";
+    $("pdelBtn").disabled = !n;
   }
+  // 고른 글을 한꺼번에 삭제 (글 + 파일). 주소 길이 때문에 100개씩 나눠 지운다.
+  $("pdelBtn").onclick = async function () {
+    var ids = Object.keys(PICK), b = this;
+    if (!ids.length) return;
+    var what = KIND === "photo" ? "사진 " + ids.length + "장" : "영상 " + ids.length + "개";
+    if (!confirm("고른 " + what + "을 모두 삭제할까요?\n홈페이지에서 바로 사라지고 되돌릴 수 없습니다.")) return;
+    b.disabled = true; $("pmoveBtn").disabled = true; b.textContent = "삭제하는 중…";
+    var gone = [], err = "";
+    for (var i = 0; i < ids.length; i += 100) {
+      var r = await sb.from("me_posts").delete().in("id", ids.slice(i, i + 100)).select("id,kind,file_path");
+      if (r.error) { err = r.error.message; break; }
+      gone = gone.concat(r.data || []);
+    }
+    var paths = [];
+    gone.forEach(function (p) { paths = paths.concat(pathsOf(p)); });
+    var byBk = {};
+    paths.forEach(function (x) { (byBk[bk(x)] = byBk[bk(x)] || []).push(x); });
+    for (var k in byBk) for (var j = 0; j < byBk[k].length; j += 100) await sb.storage.from(k).remove(byBk[k].slice(j, j + 100));
+    if (EDIT && gone.some(function (p) { return p.id === EDIT.id; })) endEdit();
+    PICK = {};
+    await load();
+    if (err || !gone.length) alert("삭제하지 못했습니다: " + (err || "삭제 권한이 없습니다.") + (gone.length ? "\n(" + gone.length + "개는 삭제됨)" : ""));
+    else msg((KIND === "photo" ? "사진 " + gone.length + "장을" : "영상 " + gone.length + "개를") + " 삭제했습니다.");
+  };
   $("pview").onchange = function () { VIEW = this.value; PICK = {}; drawList(); };
   $("posts").addEventListener("change", function (e) {
     var c = e.target.closest(".pick input"); if (!c) return;

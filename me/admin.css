@@ -61,3 +61,6 @@
 /* 수양관 사진 올리기 탭: 수양관 + 날짜 + 사진만 */
 #pf[data-quick] label:has(#ptitle),#pf[data-quick] label:has(#pdesc),#pf[data-quick] .or{display:none}
 #pf[data-quick] #psite{font-size:17px;font-weight:700}
+/* 고른 것 한꺼번에 삭제 */
+.btn.danger{margin-left:auto;border-color:#d93025;background:#d93025;color:#fff}
+.btn.danger:disabled{border-color:var(--line);background:var(--bg);color:var(--mute);cursor:default}
