@@ -78,6 +78,20 @@
 
   // 수양관별 앨범: 처음엔 수양관 카드, 카드를 누르면 그 수양관 것만 모아 보여 준다.
   // 주소 끝이 #gallery/수양관이름 (사진) · #videos/수양관이름 (영상) 이면 그 앨범이 바로 열린다 (링크로 보내기 좋음).
+  // 소개 아래 영상: 화면에 보이면 소리 없이 재생, 벗어나면 멈춤 (소리는 사용자가 켠다)
+  (function () {
+    var v = $("introVid"); if (!v || !("IntersectionObserver" in window)) return;
+    var mine = false; // 사용자가 직접 멈췄으면 다시 자동 재생하지 않는다
+    v.addEventListener("pause", function () { if (!v._auto) mine = true; v._auto = false; });
+    v.addEventListener("play", function () { mine = false; });
+    new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting && e.intersectionRatio >= 0.5) { if (v.paused && !mine) { v.preload = "auto"; var p = v.play(); if (p && p.catch) p.catch(function () {}); } }
+        else if (!v.paused) { v._auto = true; v.pause(); }
+      });
+    }, { threshold: [0, 0.5] }).observe(v);
+  })();
+
   var PLACES = S.places || [];
   // 사진 전시실·홍보 영상·자료실은 한 줄에 나란히. 하나를 열면(#gallery/… 등) 그것만 넓게 보인다.
   // (다른 hashchange 처리보다 먼저 등록해야 열린 칸으로 바르게 스크롤된다)

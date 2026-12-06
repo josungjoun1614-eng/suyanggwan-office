@@ -347,3 +347,10 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 .card.upf{border-style:dashed;border-color:var(--ink)}
 .card.upf .upico{font-size:34px;line-height:1}
 .card.upf .map{font-weight:800}
+/* 소개 아래 영상 */
+.film h2{background:var(--led-soft,linear-gradient(90deg,#ff6b8f,#ffb066,#fff07a,#7dffb6,#6fe3ff,#a99bff,#ff8be8,#ff6b8f));background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ledflow 5s linear infinite}
+.filmbox{position:relative;margin:0}
+.filmframe{display:block;padding:3px;border-radius:19px;background:linear-gradient(90deg,#ff6b8f,#ffb066,#fff07a,#7dffb6,#6fe3ff,#a99bff,#ff8be8,#ff6b8f) 0 0/200% 100%;animation:ledflow 5s linear infinite;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+.filmbox video{display:block;width:100%;aspect-ratio:16/9;border-radius:16px;background:#000}
+.filmbox figcaption{margin-top:12px;font-weight:700}
+.filmbox figcaption .note{font-weight:400;font-size:14px}
