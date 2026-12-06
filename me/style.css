@@ -313,3 +313,8 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 .lb .lbs{top:14px;left:96px;height:44px;padding:0 16px;font-size:14px;font-weight:700}
 .lb .lbs[aria-pressed=false]{opacity:.7}
 @media(max-width:560px){.lb .lbs{left:auto;right:68px;top:66px}.lb .lbp{top:14px}}
+
+/* 사진 전시실 '전체 사진' 폴더: LED 테두리로 구분 */
+.alb.allb{outline:3px solid transparent;box-shadow:0 0 0 3px transparent;background-clip:padding-box}
+.alb.allb::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:3px;background:linear-gradient(90deg,#ff004c,#ff7a00,#ffe600,#2bff88,#00c8ff,#7a5cff,#ff00d4,#ff004c);background-size:200% 100%;-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none;animation:ledflow 4s linear infinite}
+@media(prefers-reduced-motion:reduce){.alb.allb::after{animation:none}}

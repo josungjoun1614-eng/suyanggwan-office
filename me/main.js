@@ -78,7 +78,7 @@
     var placeOf = function (d) { return PLACES.indexOf(d.cat) >= 0 ? d.cat : o.other; };
     var draw = function () {
       if (open) {
-        var list = all.filter(function (d) { return placeOf(d) === open; });
+        var list = open === o.all ? all : all.filter(function (d) { return placeOf(d) === open; }); // o.all: 모든 수양관을 모은 폴더
         if (o.onOpen) o.onOpen(list);
         $(o.head).innerHTML = '<a class="back" href="#' + o.sec + '">← 수양관 목록</a><h3>' + esc(open) + '</h3><span class="note">' + list.length + o.unit + "</span>";
         $(o.list).className = o.grid;
@@ -90,7 +90,10 @@
       $(o.list).className = "agrid";
       var names = PLACES.slice();
       if (all.some(function (d) { return placeOf(d) === o.other; })) names.push(o.other);
-      $(o.list).innerHTML = names.map(function (n) {
+      var head = "";
+      if (o.all && all.length) head = '<a class="alb allb" href="#' + o.sec + "/" + encodeURIComponent(o.all) + '">' + o.cover(all[0]) +
+        '<span class="acap"><b>📁 ' + esc(o.all) + '</b><span class="num">' + all.length + o.unit + "</span></span></a>";
+      $(o.list).innerHTML = head + names.map(function (n) {
         var list = all.filter(function (d) { return placeOf(d) === n; }), c = list[0];
         return '<a class="alb' + (list.length ? "" : " none") + '" href="#' + o.sec + "/" + encodeURIComponent(n) + '">' +
           (c ? o.cover(c) : '<span class="ph0" aria-hidden="true"></span>') +
@@ -100,7 +103,7 @@
     var route = function (scroll) {
       var m = new RegExp("^#" + o.sec + "/(.+)$").exec(location.hash), n = null, was = open;
       if (m) { try { n = decodeURIComponent(m[1]); } catch (e) {} }
-      if (n && PLACES.indexOf(n) < 0 && n !== o.other) n = null;
+      if (n && PLACES.indexOf(n) < 0 && n !== o.other && n !== o.all) n = null;
       open = n; draw();
       if (scroll && (open || (was && location.hash === "#" + o.sec))) $(o.sec).scrollIntoView();
     };
@@ -140,7 +143,7 @@
 
   // 사진 전시실: 앨범을 열면 미리보기 격자 + 크게 보기(앞뒤 넘기기, 키보드 ←→, 휴대폰 밀기)
   var shown = [], at = 0, lb = $("lb");
-  var PHO = albums({ sec: "gallery", head: "phoHead", list: "phoList", other: "기타 사진", unit: "장", what: "사진", grid: "pgrid",
+  var PHO = albums({ sec: "gallery", head: "phoHead", list: "phoList", other: "기타 사진", all: "전체 사진", unit: "장", what: "사진", grid: "pgrid",
     onOpen: function (list) { shown = list; },
     cover: function (p) { return '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="" loading="lazy" decoding="async">'; },
     item: function (p, i) {
