@@ -354,3 +354,16 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 .filmbox video{display:block;width:100%;aspect-ratio:16/9;border-radius:16px;background:#000}
 .filmbox figcaption{margin-top:12px;font-weight:700}
 .filmbox figcaption .note{font-weight:400;font-size:14px}
+/* 언어 고르기: 한국어 | English */
+.langsw{display:inline-flex;flex:none;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--bg)}
+.langsw button{min-height:30px;padding:0 11px;border:0;border-radius:999px;background:none;color:var(--mute);font:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+.langsw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.langsw button:not([aria-pressed=true]):hover{color:var(--ink)}
+html[lang=en] .big{word-break:normal}
+@media(max-width:720px){.langsw button{min-height:28px;padding:0 9px;font-size:12px}}
+/* 머리말: 언어 단추가 들어갈 자리를 위해 메뉴 간격을 조금 줄인다 */
+@media(min-width:721px){header.top .bar{gap:10px}header.top nav a{padding:8px 8px;font-size:14.5px}.installbtn{margin-left:0}}
+@media(max-width:720px){.langsw{order:2;margin-left:auto}.installbtn{margin-left:6px}}
+@media(min-width:721px){header.top nav{flex:1 1 auto;min-width:0}header.top nav a:first-child{margin-left:auto}}
+@media(min-width:721px){header.top .bar{gap:8px}.langsw button{padding:0 10px;letter-spacing:.04em}}
+@media(min-width:721px){header.top nav a{padding:8px 7px}}

@@ -25,11 +25,13 @@
 <script>/* 설치 창 이벤트를 페이지가 다 뜨기 전에 미리 받아 둔다 (늦게 받으면 놓침) */
 addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__bip=e;dispatchEvent(new Event("bipready"));});
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:"./"}).catch(function(){});</script>
+<script>/* 언어: ?lang=en|ko 가 있으면 그것, 없으면 기억해 둔 것 (기본 한국어) */
+(function(){var q=/[?&]lang=(en|ko)\b/.exec(location.search),l=q?q[1]:null;try{if(l)localStorage.setItem("me_lang",l);else l=localStorage.getItem("me_lang");}catch(e){}window.ME_LANG=l==="en"?"en":"ko";document.documentElement.lang=window.ME_LANG;})();</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="베뢰아아카데미">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612070000">
+<link rel="stylesheet" href="style.css?v=202612070200">
 </head>
 <body>
 <header class="top">
@@ -50,23 +52,24 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
   <text x="70" y="66" font-family="'Noto Sans KR','Noto Sans CJK KR',sans-serif" font-weight="400" font-size="28" letter-spacing="0.6" fill="#7F6E66">성락교회</text>
   <text x="132" y="72" font-family="'Noto Sans KR','Noto Sans CJK KR',sans-serif" font-weight="300" font-size="6.6" letter-spacing="2.4" fill="#8C7F78">SUNGRAK CHURCH</text>
 </svg></a><a class="brand-name" href="#top" title="맨 위로"><b id="brandName"></b></a></div>
-    <nav aria-label="메뉴">
-      <a href="#about">소개</a>
-      <a href="#work">하는 일</a>
-      <a href="#projects">만든 것</a>
-      <a href="#gallery">사진 전시실</a>
-      <a href="#videos">홍보 영상</a>
-      <a href="#library">자료실</a>
-      <a href="#contact">연락처</a>
+    <nav aria-label="메뉴" data-en-label="Menu">
+      <a href="#about" data-en="About">소개</a>
+      <a href="#work" data-en="Work">하는 일</a>
+      <a href="#projects" data-en="Projects">만든 것</a>
+      <a href="#gallery" data-en="Gallery">사진 전시실</a>
+      <a href="#videos" data-en="Videos">홍보 영상</a>
+      <a href="#library" data-en="Library">자료실</a>
+      <a href="#contact" data-en="Contact">연락처</a>
     </nav>
-    <button type="button" class="installbtn" id="installBtn" hidden>📲 앱 설치</button>
+    <div class="langsw" role="group" aria-label="언어 / Language"><button type="button" data-lang="ko" lang="ko" aria-label="한국어" title="한국어">KO</button><button type="button" data-lang="en" lang="en" aria-label="English" title="English">EN</button></div>
+    <button type="button" class="installbtn" id="installBtn" hidden data-en="📲 Install app">📲 앱 설치</button>
   </div>
 </header>
 
 <dialog class="lg" id="howInstall" aria-labelledby="howTitle">
   <div class="howbox">
     <button type="button" class="lgx" id="howClose" aria-label="닫기">✕</button>
-    <h3 id="howTitle">홈 화면에 설치하기</h3>
+    <h3 id="howTitle" data-en="Install on your home screen">홈 화면에 설치하기</h3>
     <div id="howIos" hidden>
       <p><b>아이폰·아이패드 (Safari)</b></p>
       <ol><li>아래쪽 <b>공유 버튼(□↑)</b>을 누릅니다.</li><li><b>홈 화면에 추가</b>를 누릅니다.</li><li>오른쪽 위 <b>추가</b>를 누릅니다.</li></ol>
@@ -89,8 +92,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
       <h1 id="name"></h1>
       <p class="lead" id="tagline"></p>
       <div class="cta">
-        <a class="btn pri" href="#projects">만든 것 보기</a>
-        <a class="btn" href="#contact">연락하기</a>
+        <a class="btn pri" href="#projects" data-en="See projects">만든 것 보기</a>
+        <a class="btn" href="#contact" data-en="Get in touch">연락하기</a>
       </div>
     </div>
   </section>
@@ -98,12 +101,12 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
   <section id="about" class="sec spacebox">
     <canvas class="space" data-planet="0" aria-hidden="true"></canvas>
     <div class="wrap split">
-      <h2>소개</h2>
+      <h2 data-en="About">소개</h2>
       <div>
         <p class="big" id="intro"></p>
         <ul class="stats">
-          <li><b class="num" id="projCount">0</b><span>만든 웹사이트</span></li>
-          <li><b class="num">7</b><span>함께 쓰는 수양관</span></li>
+          <li><b class="num" id="projCount">0</b><span data-en="Websites built">만든 웹사이트</span></li>
+          <li><b class="num">7</b><span data-en="Retreat centers served">함께 쓰는 수양관</span></li>
         </ul>
       </div>
     </div>
@@ -111,30 +114,30 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 
   <section id="film" class="sec film">
     <div class="wrap split">
-      <h2>영상</h2>
+      <h2 data-en="Film">영상</h2>
       <figure class="filmbox">
-        <span class="filmframe"><video id="introVid" src="intro.mp4?v=1" poster="intro.jpg?v=1" controls playsinline muted loop preload="none" aria-label="숲속의 작은 쉼터 영상"></video></span>
-        <figcaption>숲속의 작은 쉼터 <span class="note">· 화면에 보이면 소리 없이 재생됩니다. 🔊 소리는 영상 아래 버튼으로 켜세요.</span></figcaption>
+        <span class="filmframe"><video id="introVid" src="intro.mp4?v=1" poster="intro.jpg?v=1" controls playsinline muted loop preload="none" aria-label="숲속의 작은 쉼터 영상" data-en-label="A Little Shelter in the Forest – video"></video></span>
+        <figcaption><span data-en="A Little Shelter in the Forest">숲속의 작은 쉼터</span> <span class="note" data-en="· Plays silently when on screen. Turn on sound with the 🔊 button below the video.">· 화면에 보이면 소리 없이 재생됩니다. 🔊 소리는 영상 아래 버튼으로 켜세요.</span></figcaption>
       </figure>
     </div>
   </section>
 
   <section id="work" class="sec holo">
     <div class="wrap">
-      <h2>하는 일</h2>
+      <h2 data-en="What I Do">하는 일</h2>
       <ol class="steps" id="workList"></ol>
     </div>
   </section>
 
   <section id="projects" class="wrap sec">
-    <h2>만든 것</h2>
+    <h2 data-en="Projects">만든 것</h2>
     <div class="grid" id="projList"></div>
   </section>
 
   <div class="wrap mediarow" id="mediaRow" data-open="">
   <section id="gallery" class="sec">
     <div class="libhead">
-      <h2>사진 전시실</h2>
+      <h2 data-en="Gallery">사진 전시실</h2>
     </div>
     <div class="phohead" id="phoHead"></div>
     <div class="agrid" id="phoList"></div>
@@ -142,7 +145,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 
   <section id="videos" class="sec">
     <div class="libhead">
-      <h2>홍보 영상</h2>
+      <h2 data-en="Videos">홍보 영상</h2>
     </div>
     <div class="phohead" id="vidHead"></div>
     <div class="agrid" id="vidList"></div>
@@ -150,7 +153,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 
   <section id="library" class="sec">
     <div class="libhead">
-      <h2>자료실</h2>
+      <h2 data-en="Library">자료실</h2>
       <div class="chips" id="libCats" role="group" aria-label="자료 분류" hidden></div>
     </div>
     <div class="phohead" id="libHead"></div>
@@ -171,7 +174,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
     <button type="button" class="lbn prev" id="lbPrev" aria-label="이전 사진">‹</button>
     <button type="button" class="lbn next" id="lbNext" aria-label="다음 사진">›</button>
     <span class="lbc num" id="lbCount"></span>
-    <button type="button" class="lbp" id="lbPlay" aria-pressed="true" hidden>❚❚ 일시정지</button>
+    <button type="button" class="lbp" id="lbPlay" aria-pressed="true" hidden data-en="❚❚ Pause">❚❚ 일시정지</button>
     <button type="button" class="lbs" id="lbSnd" aria-pressed="true">🔊 음악</button>
     <span class="lbbar" id="lbBar" hidden><i></i></span>
   </dialog>
@@ -179,8 +182,8 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
   <dialog class="fv" id="fv" aria-labelledby="fvTitle">
     <div class="fvbar">
       <b id="fvTitle"></b>
-      <a class="fvbtn" id="fvOpen" href="#" target="_blank" rel="noopener">새 창 ↗</a>
-      <a class="fvbtn" id="fvDl" href="#">내려받기 ↓</a>
+      <a class="fvbtn" id="fvOpen" href="#" target="_blank" rel="noopener" data-en="New window ↗">새 창 ↗</a>
+      <a class="fvbtn" id="fvDl" href="#" data-en="Download ↓">내려받기 ↓</a>
       <button type="button" class="fvbtn" id="fvClose" aria-label="닫기">✕</button>
     </div>
     <div class="fvbody" id="fvBody"></div>
@@ -189,20 +192,20 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
   <dialog class="lg" id="lg" aria-labelledby="lgTitle">
     <form id="lgForm" novalidate>
       <button type="button" class="lgx" id="lgClose" aria-label="닫기">✕</button>
-      <h3 id="lgTitle">자료실 로그인</h3>
-      <p class="lgnote">사무 자동화 아이디와 비밀번호로 로그인하면 자료를 보고 내려받을 수 있습니다.</p>
-      <label>아이디<input id="lgId" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
-      <label>비밀번호<input id="lgPw" type="password" autocomplete="current-password" required></label>
+      <h3 id="lgTitle" data-en="Library sign-in">자료실 로그인</h3>
+      <p class="lgnote" data-en="Sign in with your office account ID and password to view and download files.">사무 자동화 아이디와 비밀번호로 로그인하면 자료를 보고 내려받을 수 있습니다.</p>
+      <label><span data-en="ID">아이디</span><input id="lgId" autocomplete="username" autocapitalize="off" spellcheck="false" required></label>
+      <label><span data-en="Password">비밀번호</span><input id="lgPw" type="password" autocomplete="current-password" required></label>
       <p class="lgerr" id="lgErr" role="alert"></p>
-      <button type="submit" class="btn pri" id="lgGo">로그인</button>
+      <button type="submit" class="btn pri" id="lgGo" data-en="Sign in">로그인</button>
     </form>
   </dialog>
 
   <section id="contact" class="wrap sec">
     <div class="contact">
       <div>
-        <h2>연락처</h2>
-        <p class="note">궁금한 점이나 함께할 일이 있으면 연락 주세요.</p>
+        <h2 data-en="Contact">연락처</h2>
+        <p class="note" data-en="Questions or ideas to work on together? Feel free to reach out.">궁금한 점이나 함께할 일이 있으면 연락 주세요.</p>
       </div>
       <dl id="contactInfo"></dl>
     </div>
@@ -212,14 +215,14 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 <footer class="foot">
   <div class="wrap">
     <span>© <span id="year"></span> <span id="footName"></span></span>
-    <span class="footlinks"><a href="admin.html">관리자</a><a href="#top">맨 위로 ↑</a></span>
+    <span class="footlinks"><a href="admin.html" data-en="Admin">관리자</a><a href="#top" data-en="Back to top ↑">맨 위로 ↑</a></span>
   </div>
 </footer>
 
-<script src="../config.js?v=202612070000"></script>
-<script src="site.js?v=202612070000"></script>
-<script src="main.js?v=202612070000"></script>
-<script src="space.js?v=202612070000"></script>
-<script src="install.js?v=202612070000"></script>
+<script src="../config.js?v=202612070200"></script>
+<script src="site.js?v=202612070200"></script>
+<script src="main.js?v=202612070200"></script>
+<script src="space.js?v=202612070200"></script>
+<script src="install.js?v=202612070200"></script>
 </body>
 </html>

@@ -1,37 +1,66 @@
 (function () {
   var S = window.SITE, $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s || "").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
-  var todo = function (t) { return '<span class="todo">' + (t || "준비 중") + "</span>"; };
-  var name = S.name || "이름";
+  // ── 언어: 한국어 / English (머리말 단추로 고름, 이 브라우저에 기억. 주소 ?lang=en 으로도 열림) ──
+  var EN = window.ME_LANG === "en";
+  var L = function (ko, en) { return EN ? en : ko; };
+  // 수양관·폴더 이름 등 화면에 보이는 이름의 영문 (주소 #gallery/… 는 한글 이름 그대로 쓴다)
+  var DICT = {
+    "삼봉리수양관": "Sambong-ri Retreat Center", "안산수양관": "Ansan Retreat Center", "몽산포수양관": "Mongsanpo Retreat Center",
+    "덕정수양관": "Deokjeong Retreat Center", "충주수양관": "Chungju Retreat Center", "청풍기도원": "Cheongpung Prayer House", "한라수양관": "Halla Retreat Center",
+    "사진 전시실": "Photo Gallery", "전체 사진": "All Photos", "기타 사진": "Other Photos",
+    "홍보 영상": "Promo Videos", "기타 영상": "Other Videos", "자료실": "Library", "전체": "All",
+    "웹앱": "Web app", "홈페이지": "Website", "반응형": "Responsive"
+  };
+  var tr = function (k) { return EN && DICT[k] || k; };
+  window.ME_TR = tr;
+  if (EN) document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.getAttribute("data-en"); });
+  if (EN) document.querySelectorAll("[data-en-label]").forEach(function (el) { el.setAttribute("aria-label", el.getAttribute("data-en-label")); });
+  document.querySelectorAll(".langsw button").forEach(function (b) {
+    var on = b.getAttribute("data-lang") === (EN ? "en" : "ko");
+    b.setAttribute("aria-pressed", String(on));
+    b.onclick = function () {
+      if (on) return;
+      try { localStorage.setItem("me_lang", b.getAttribute("data-lang")); } catch (e) {}
+      var u = new URL(location.href); u.searchParams.delete("lang");
+      if (u.search !== location.search) location.replace(u.href); else location.reload();
+    };
+  });
 
-  document.title = (S.name ? S.name + " · " : "") + "성락교회 수양관";
+  var todo = function (t) { return '<span class="todo">' + (t || L("준비 중", "Coming soon")) + "</span>"; };
+  var NM = L(S.name, S.name_en || S.name);
+  var name = NM || "이름";
+
+  document.title = (NM ? NM + " · " : "") + L("성락교회 수양관", "Sungrak Church Retreat Centers");
   $("brandName").textContent = name;
   $("footName").textContent = name;
-  $("name").innerHTML = S.name ? esc(S.name) : todo("이름 (준비 중)");
-  $("role").textContent = S.role || "PERSONAL HOMEPAGE";
-  $("tagline").textContent = S.tagline;
-  $("intro").innerHTML = S.intro ? esc(S.intro) : todo("자기소개 (준비 중)");
+  $("name").innerHTML = NM ? esc(NM) : todo("이름 (준비 중)");
+  $("role").textContent = L(S.role, S.role_en || S.role) || "PERSONAL HOMEPAGE";
+  $("tagline").textContent = L(S.tagline, S.tagline_en || S.tagline);
+  var INTRO = L(S.intro, S.intro_en || S.intro);
+  $("intro").innerHTML = INTRO ? esc(INTRO) : todo("자기소개 (준비 중)");
   $("projCount").textContent = S.projects.length;
   $("year").textContent = new Date().getFullYear();
 
   $("workList").innerHTML = S.work.map(function (w) {
-    return '<li class="hcard"><span class="shine" aria-hidden="true"></span><b>' + esc(w[0]) + "</b><p>" + esc(w[1]) + "</p></li>";
+    return '<li class="hcard"><span class="shine" aria-hidden="true"></span><b>' + esc(L(w[0], w[2] || w[0])) + "</b><p>" + esc(L(w[1], w[3] || w[1])) + "</p></li>";
   }).join("");
 
   $("projList").innerHTML = S.projects.map(function (p, i) {
     return '<a class="card hcard" href="' + esc(p.url) + '" target="_blank" rel="noopener"><span class="shine" aria-hidden="true"></span>' +
       '<span class="idx num">' + String(i + 1).padStart(2, "0") + "</span>" +
-      "<h3>" + esc(p.title) + "</h3>" +
-      '<p class="region">' + p.tags.map(esc).join(" · ") + "</p>" +
-      '<p class="desc">' + esc(p.desc) + "</p>" +
-      '<span class="map">사이트 열기 ↗</span></a>';
+      "<h3>" + esc(L(p.title, p.title_en || p.title)) + "</h3>" +
+      '<p class="region">' + p.tags.map(function (t) { return esc(tr(t)); }).join(" · ") + "</p>" +
+      '<p class="desc">' + esc(L(p.desc, p.desc_en || p.desc)) + "</p>" +
+      '<span class="map">' + L("사이트 열기 ↗", "Visit site ↗") + "</span></a>";
   }).join("") +
     '<a class="card hcard upf" href="admin.html#sphoto"><span class="shine" aria-hidden="true"></span>' +
     '<span class="upico" aria-hidden="true">📂</span>' +
-    "<h3>수양관 사진 올리기</h3>" +
-    '<p class="region">관리자 전용 보관함</p>' +
-    '<p class="desc">수양관별 사진을 따로 모아 두는 관리자 전용 보관함입니다. 홈페이지에는 나오지 않으며, 관리자 로그인이 필요합니다.</p>' +
-    '<span class="map">사진 올리러 가기 →</span></a>';
+    "<h3>" + L("수양관 사진 올리기", "Upload Retreat Center Photos") + "</h3>" +
+    '<p class="region">' + L("관리자 전용 보관함", "Admin-only archive") + "</p>" +
+    '<p class="desc">' + L("수양관별 사진을 따로 모아 두는 관리자 전용 보관함입니다. 홈페이지에는 나오지 않으며, 관리자 로그인이 필요합니다.",
+      "A private archive of photos for each retreat center. It is not shown on the website and requires an administrator login.") + "</p>" +
+    '<span class="map">' + L("사진 올리러 가기 →", "Go to upload →") + "</span></a>";
 
   // 홀로그램 카드: 마우스를 따라 살짝 기울어짐
   if (matchMedia("(hover:hover) and (prefers-reduced-motion:no-preference)").matches) {
@@ -70,7 +99,7 @@
       items.forEach(function (d) { if (d.cat && cats.indexOf(d.cat) < 0) cats.push(d.cat); });
       if (cats.indexOf(cur) < 0) cur = "";
       $(catsId).innerHTML = cats.length > 1 ? [""].concat(cats).map(function (c) {
-        return '<button type="button" aria-pressed="' + (c === cur) + '" data-cat="' + esc(c) + '">' + (c ? esc(c) : "전체") + "</button>";
+        return '<button type="button" aria-pressed="' + (c === cur) + '" data-cat="' + esc(c) + '">' + (c ? esc(tr(c)) : L("전체", "All")) + "</button>";
       }).join("") : "";
       draw(items.filter(function (d) { return !cur || d.cat === cur; }));
     };
@@ -104,38 +133,39 @@
     var all = [], open = null;
     var placeOf = function (d) { return PLACES.indexOf(d.cat) >= 0 ? d.cat : o.other; };
     var link = function (n) { return "#" + o.sec + "/" + encodeURIComponent(n); };
+    var cnt = function (n) { return EN ? n + " " + (n === 1 ? o.unitEn1 : o.unitEn) : n + o.unit; }; // 개수 표시 (영문: 3 photos)
     var draw = function () {
       // o.folder: 처음에는 폴더 하나만 보이고, 열면 수양관 폴더들이 나온다
       if (o.folder && !open) {
         if (o.onOpen) o.onOpen([]);
-        $(o.head).innerHTML = '<p class="note">폴더를 누르면 수양관별 ' + o.what + "을 볼 수 있습니다.</p>";
+        $(o.head).innerHTML = '<p class="note">' + L("폴더를 누르면 수양관별 " + o.what + "을 볼 수 있습니다.", "Open the folder to browse " + o.whatEn + " by retreat center.") + "</p>";
         $(o.list).className = "agrid";
         $(o.list).innerHTML = '<a class="alb allb rootb" href="' + link(o.folder) + '">' + (all[0] ? o.cover(all[0]) : '<span class="ph0" aria-hidden="true"></span>') +
-          '<span class="acap"><b>📁 ' + esc(o.folder) + '</b><span class="num">' + (all.length ? all.length + o.unit : "준비 중") + "</span></span></a>";
+          '<span class="acap"><b>📁 ' + esc(tr(o.folder)) + '</b><span class="num">' + (all.length ? cnt(all.length) : L("준비 중", "Coming soon")) + "</span></span></a>";
         return;
       }
       if (open && open !== o.folder) {
         var list = open === o.all ? all : all.filter(function (d) { return placeOf(d) === open; }); // o.all: 모든 수양관을 모은 폴더
         if (o.onOpen) o.onOpen(list);
-        $(o.head).innerHTML = '<a class="back" href="' + (o.folder ? link(o.folder) : "#" + o.sec) + '">← 수양관 목록</a><h3>' + esc(open) + '</h3><span class="note">' + list.length + o.unit + "</span>";
+        $(o.head).innerHTML = '<a class="back" href="' + (o.folder ? link(o.folder) : "#" + o.sec) + '">' + L("← 수양관 목록", "← All retreat centers") + "</a><h3>" + esc(tr(open)) + '</h3><span class="note">' + cnt(list.length) + "</span>";
         $(o.list).className = o.grid;
-        $(o.list).innerHTML = list.length ? list.map(o.item).join("") : '<p class="empty">' + todo("이 수양관 " + o.what + "이 준비되면 이곳에서 볼 수 있습니다.") + "</p>";
+        $(o.list).innerHTML = list.length ? list.map(o.item).join("") : '<p class="empty">' + todo(L("이 수양관 " + o.what + "이 준비되면 이곳에서 볼 수 있습니다.", "Coming soon: " + o.whatEn + " for this retreat center will appear here.")) + "</p>";
         return;
       }
       if (o.onOpen) o.onOpen([]);
-      $(o.head).innerHTML = (o.folder ? '<a class="back" href="#' + o.sec + '">← 폴더 닫기</a><h3>📁 ' + esc(o.folder) + "</h3>" : "") +
-        '<p class="note">수양관을 누르면 그곳 ' + o.what + "만 모아 볼 수 있습니다.</p>";
+      $(o.head).innerHTML = (o.folder ? '<a class="back" href="#' + o.sec + '">' + L("← 폴더 닫기", "← Close folder") + "</a><h3>📁 " + esc(tr(o.folder)) + "</h3>" : "") +
+        '<p class="note">' + L("수양관을 누르면 그곳 " + o.what + "만 모아 볼 수 있습니다.", "Choose a retreat center to see only its " + o.whatEn + ".") + "</p>";
       $(o.list).className = "agrid";
       var names = PLACES.slice();
       if (all.some(function (d) { return placeOf(d) === o.other; })) names.push(o.other);
       var head = "";
       if (o.all && all.length) head = '<a class="alb allb" href="#' + o.sec + "/" + encodeURIComponent(o.all) + '">' + o.cover(all[0]) +
-        '<span class="acap"><b>📁 ' + esc(o.all) + '</b><span class="num">' + all.length + o.unit + "</span></span></a>";
+        '<span class="acap"><b>📁 ' + esc(tr(o.all)) + '</b><span class="num">' + cnt(all.length) + "</span></span></a>";
       $(o.list).innerHTML = head + names.map(function (n) {
         var list = all.filter(function (d) { return placeOf(d) === n; }), c = list[0];
         return '<a class="alb' + (list.length ? "" : " none") + '" href="#' + o.sec + "/" + encodeURIComponent(n) + '">' +
           (c ? o.cover(c) : '<span class="ph0" aria-hidden="true"></span>') +
-          '<span class="acap"><b>' + esc(n) + '</b><span class="num">' + (list.length ? list.length + o.unit : "준비 중") + "</span></span></a>";
+          '<span class="acap"><b>' + esc(tr(n)) + '</b><span class="num">' + (list.length ? cnt(list.length) : L("준비 중", "Coming soon")) + "</span></span></a>";
       }).join("");
     };
     var route = function (scroll) {
@@ -151,12 +181,12 @@
 
   var vidMedia = function (v) {
     var id = ytId(v.youtube);
-    if (id) return '<button type="button" class="vplay" data-yt="' + id + '" aria-label="' + esc(v.title) + ' 재생">' +
+    if (id) return '<button type="button" class="vplay" data-yt="' + id + '" aria-label="' + esc(v.title) + L(" 재생", " – play") + '">' +
       '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy"><span class="vbtn" aria-hidden="true"></span></button>';
     if (v.file) return '<video controls preload="metadata" playsinline src="' + esc(safeUrl(v.file)) + '"></video>';
-    return '<div class="vnone">' + todo("영상 준비 중") + "</div>";
+    return '<div class="vnone">' + todo(L("영상 준비 중", "Video coming soon")) + "</div>";
   };
-  var VID = albums({ sec: "videos", head: "vidHead", list: "vidList", other: "기타 영상", folder: "홍보 영상", unit: "개", what: "영상", grid: "vgrid",
+  var VID = albums({ sec: "videos", head: "vidHead", list: "vidList", other: "기타 영상", folder: "홍보 영상", unit: "개", what: "영상", unitEn: "videos", unitEn1: "video", whatEn: "videos", grid: "vgrid",
     cover: function (v) {
       var id = ytId(v.youtube);
       return (id ? '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy">'
@@ -181,11 +211,11 @@
 
   // 사진 전시실: 앨범을 열면 미리보기 격자 + 크게 보기(앞뒤 넘기기, 키보드 ←→, 휴대폰 밀기)
   var shown = [], at = 0, lb = $("lb");
-  var PHO = albums({ sec: "gallery", head: "phoHead", list: "phoList", other: "기타 사진", all: "전체 사진", folder: "사진 전시실", unit: "장", what: "사진", grid: "pgrid",
+  var PHO = albums({ sec: "gallery", head: "phoHead", list: "phoList", other: "기타 사진", all: "전체 사진", folder: "사진 전시실", unit: "장", what: "사진", unitEn: "photos", unitEn1: "photo", whatEn: "photos", grid: "pgrid",
     onOpen: function (list) { shown = list; },
     cover: function (p) { return '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="" loading="lazy" decoding="async">'; },
     item: function (p, i) {
-      return '<button type="button" class="ph" data-i="' + i + '" aria-label="' + esc(p.title) + ' 크게 보기">' +
+      return '<button type="button" class="ph" data-i="' + i + '" aria-label="' + esc(p.title) + L(" 크게 보기", " – view larger") + '">' +
         '<img src="' + esc(safeUrl(p.thumb || p.src)) + '" alt="' + esc(p.title) + '" loading="lazy" decoding="async">' +
         '<span class="cap">' + esc(p.title) + "</span></button>";
     } });
@@ -203,7 +233,7 @@
   };
   var setPlay = function (v) {
     play = !!v; var b = $("lbPlay");
-    b.textContent = play ? "❚❚ 일시정지" : "▶ 자동 넘김";
+    b.textContent = play ? L("❚❚ 일시정지", "❚❚ Pause") : L("▶ 자동 넘김", "▶ Slideshow");
     b.setAttribute("aria-pressed", play ? "true" : "false");
     b.hidden = shown.length < 2; arm();
   };
@@ -221,7 +251,7 @@
   };
   var sndBtn = function () {
     var m = muted(), b = $("lbSnd");
-    b.textContent = m ? "🔇 음악 꺼짐" : "🔊 음악"; b.setAttribute("aria-pressed", m ? "false" : "true");
+    b.textContent = m ? L("🔇 음악 꺼짐", "🔇 Music off") : L("🔊 음악", "🔊 Music"); b.setAttribute("aria-pressed", m ? "false" : "true");
   };
   var musicOn = function () {
     sndBtn(); if (muted()) return;
@@ -242,7 +272,7 @@
     $("lbImg").src = safeUrl(p.src); $("lbImg").alt = p.title || "";
     if (shown.length > 1) { var nx = new Image(); nx.src = safeUrl(shown[(at + 1) % shown.length].src); } // 다음 사진 미리 받기
     $("lbTitle").textContent = p.title || "";
-    $("lbMeta").textContent = [p.cat, p.date].filter(Boolean).join(" · ");
+    $("lbMeta").textContent = [tr(p.cat), p.date].filter(Boolean).join(" · ");
     $("lbDesc").textContent = p.desc || "";
     $("lbCount").textContent = (at + 1) + " / " + shown.length;
     $("lbPrev").hidden = $("lbNext").hidden = shown.length < 2;
@@ -264,7 +294,7 @@
     if (Math.abs(dx) > 50) openAt(at + (dx < 0 ? 1 : -1));
   });
 
-  var ext = function (d) { var m = /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(d.name || d.file || ""); return m ? m[1].toUpperCase() : (d.url ? "링크" : ""); };
+  var ext = function (d) { var m = /\.([a-z0-9]{2,5})(?:[?#]|$)/i.exec(d.name || d.file || ""); return m ? m[1].toUpperCase() : (d.url ? L("링크", "Link") : ""); };
   // 자료를 화면에서 바로 보기: PDF·사진·영상·글은 그대로, 한글이 아닌 오피스 문서(워드·엑셀·파워포인트)는 마이크로소프트 보기로.
   var viewKind = function (d) {
     if (!d.file && !d.priv) return "";
@@ -283,10 +313,10 @@
   var drawLibFolder = function () {
     $("libFolder").hidden = libOpen; $("libBody").hidden = !libOpen; $("libCats").hidden = !libOpen;
     $("libHead").innerHTML = libOpen
-      ? '<a class="back" href="#library">← 폴더 닫기</a><h3>📁 ' + esc(LIBF) + '</h3><span class="note">' + libAll.length + "개</span>"
-      : '<p class="note">폴더를 누르면 자료 목록을 볼 수 있습니다.</p>';
+      ? '<a class="back" href="#library">' + L("← 폴더 닫기", "← Close folder") + "</a><h3>📁 " + esc(tr(LIBF)) + '</h3><span class="note">' + libAll.length + L("개", libAll.length === 1 ? " file" : " files") + "</span>"
+      : '<p class="note">' + L("폴더를 누르면 자료 목록을 볼 수 있습니다.", "Open the folder to see the files.") + "</p>";
     $("libFolder").innerHTML = libOpen ? "" : '<a class="alb allb rootb libf" href="#library/' + encodeURIComponent(LIBF) + '"><span class="ph0" aria-hidden="true"></span>' +
-      '<span class="libicon" aria-hidden="true">📂</span><span class="acap"><b>📁 ' + esc(LIBF) + '</b><span class="num">' + (libAll.length ? libAll.length + "개" : "준비 중") + "</span></span></a>";
+      '<span class="libicon" aria-hidden="true">📂</span><span class="acap"><b>📁 ' + esc(tr(LIBF)) + '</b><span class="num">' + (libAll.length ? libAll.length + L("개", libAll.length === 1 ? " file" : " files") : L("준비 중", "Coming soon")) + "</span></span></a>";
   };
   var libRoute = function (scroll) {
     var was = libOpen, h = location.hash;
@@ -302,14 +332,14 @@
       var isFile = !!(d.file || d.priv), href = safeUrl(d.file || d.url), vk = viewKind(d);
       var tag = ext(d) ? '<span class="tag">' + esc(ext(d)) + "</span>" : "";
       return "<li><time class=\"num\">" + esc(d.date || "") + "</time><div>" +
-        (d.cat ? '<span class="region">' + esc(d.cat) + "</span>" : "") +
+        (d.cat ? '<span class="region">' + esc(tr(d.cat)) + "</span>" : "") +
         "<b>" + esc(d.title) + "</b>" + (d.desc ? "<p>" + esc(d.desc) + "</p>" : "") +
-        (d.priv ? '<span class="lock">🔒 로그인한 직원만 볼 수 있습니다</span>' : "") + "</div>" +
-        '<span class="dls">' + (vk ? '<button type="button" class="dl see" data-i="' + i + '">보기</button>' : "") +
-        (d.priv ? '<button type="button" class="dl get" data-i="' + i + '">' + tag + "내려받기 ↓</button>"
+        (d.priv ? '<span class="lock">' + L("🔒 로그인한 직원만 볼 수 있습니다", "🔒 Staff login required") + "</span>" : "") + "</div>" +
+        '<span class="dls">' + (vk ? '<button type="button" class="dl see" data-i="' + i + '">' + L("보기", "View") + "</button>" : "") +
+        (d.priv ? '<button type="button" class="dl get" data-i="' + i + '">' + tag + L("내려받기 ↓", "Download ↓") + "</button>"
           : '<a class="dl" href="' + esc(href) + '"' + (isFile ? ' download="' + esc(d.name || "") + '"' : ' target="_blank" rel="noopener"') + ">" +
-            tag + (isFile ? "내려받기 ↓" : "열기 ↗") + "</a>") + "</span></li>";
-    }).join("") : '<li class="empty">' + todo("올릴 자료가 생기면 이곳에 정리합니다.") + "</li>";
+            tag + (isFile ? L("내려받기 ↓", "Download ↓") : L("열기 ↗", "Open ↗")) + "</a>") + "</span></li>";
+    }).join("") : '<li class="empty">' + todo(L("올릴 자료가 생기면 이곳에 정리합니다.", "Files will be listed here when available.")) + "</li>";
   });
   // 자료실 파일은 비공개 보관함(me-private)에 있다. 사무 자동화 계정으로 로그인해야 잠깐 쓸 수 있는 주소를 받는다.
   var CF = window.OW_CONFIG || {}, KEYS = "me_lib_session", lg = $("lg"), lgWant = null;
@@ -318,7 +348,7 @@
   };
   var showWho = function () {
     var t = getTok();
-    $("libWho").innerHTML = t ? "<span>" + esc(t.id) + " 로그인됨</span><button type=\"button\" id=\"libOut\">로그아웃</button>" : "";
+    $("libWho").innerHTML = t ? "<span>" + esc(t.id) + L(" 로그인됨", " signed in") + "</span><button type=\"button\" id=\"libOut\">" + L("로그아웃", "Sign out") + "</button>" : "";
     if (t) $("libOut").onclick = function () { sessionStorage.removeItem(KEYS); showWho(); adminInfo(); };
   };
   var signed = async function (d, t) {
@@ -329,7 +359,7 @@
     var j = await r.json().catch(function () { return {}; });
     // 로그인이 끝났거나 잘못된 표: 다시 로그인하게 한다
     if (r.status === 401 || r.status === 403 || /^40[13]$/.test(String(j.statusCode || "")) || /jw[st]|expired|token/i.test(j.message || "")) { sessionStorage.removeItem(KEYS); showWho(); return null; }
-    if (!r.ok || !j.signedURL) throw new Error(/not.?found|denied|unauthor/i.test(j.message || j.error || "") ? "이 계정으로는 열 수 없는 자료입니다." : (j.message || "HTTP " + r.status));
+    if (!r.ok || !j.signedURL) throw new Error(/not.?found|denied|unauthor/i.test(j.message || j.error || "") ? L("이 계정으로는 열 수 없는 자료입니다.", "This account cannot open this file.") : (j.message || "HTTP " + r.status));
     var u = CF.url + "/storage/v1" + j.signedURL;
     return { view: u, file: u + "&download=" + encodeURIComponent(d.name || "") };
   };
@@ -344,25 +374,25 @@
       var u = await signed(d, t);
       if (!u) return askLogin(function () { withFile(d, fn); });
       fn(u);
-    } catch (ex) { alert("자료를 열지 못했습니다: " + (ex.message || ex)); }
+    } catch (ex) { alert(L("자료를 열지 못했습니다: ", "Could not open the file: ") + (ex.message || ex)); }
   };
   $("lgForm").onsubmit = async function (e) {
     e.preventDefault();
     var id = $("lgId").value.trim(), pw = $("lgPw").value, btn = $("lgGo");
-    if (!id || !pw) { $("lgErr").textContent = "아이디와 비밀번호를 넣어 주세요."; return; }
-    btn.disabled = true; btn.textContent = "확인하는 중…"; $("lgErr").textContent = "";
+    if (!id || !pw) { $("lgErr").textContent = L("아이디와 비밀번호를 넣어 주세요.", "Enter your ID and password."); return; }
+    btn.disabled = true; btn.textContent = L("확인하는 중…", "Checking…"); $("lgErr").textContent = "";
     try {
       var r = await fetch(CF.url + "/auth/v1/token?grant_type=password", {
         method: "POST", headers: { apikey: CF.key, "Content-Type": "application/json" },
         body: JSON.stringify({ email: id.indexOf("@") >= 0 ? id : id + "@suyanggwan.local", password: pw })
       });
       var j = await r.json().catch(function () { return {}; });
-      if (!r.ok || !j.access_token) { $("lgErr").textContent = /banned/i.test(j.msg || j.error_description || j.message || "") ? "사용이 중지된 계정입니다." : "아이디 또는 비밀번호가 맞지 않습니다."; return; }
+      if (!r.ok || !j.access_token) { $("lgErr").textContent = /banned/i.test(j.msg || j.error_description || j.message || "") ? L("사용이 중지된 계정입니다.", "This account is disabled.") : L("아이디 또는 비밀번호가 맞지 않습니다.", "Incorrect ID or password."); return; }
       sessionStorage.setItem(KEYS, JSON.stringify({ id: id.split("@")[0], tok: j.access_token, exp: j.expires_at || (Date.now() / 1000 + (j.expires_in || 3600)) }));
       $("lgPw").value = ""; lg.close(); showWho(); adminInfo();
       var f = lgWant; lgWant = null; if (f) f();
-    } catch (ex) { $("lgErr").textContent = "연결하지 못했습니다. 잠시 뒤 다시 해 주세요."; }
-    finally { btn.disabled = false; btn.textContent = "로그인"; }
+    } catch (ex) { $("lgErr").textContent = L("연결하지 못했습니다. 잠시 뒤 다시 해 주세요.", "Could not connect. Please try again shortly."); }
+    finally { btn.disabled = false; btn.textContent = L("로그인", "Sign in"); }
   };
   $("lgClose").onclick = function () { lgWant = null; lg.close(); };
   lg.addEventListener("click", function (e) { if (e.target === lg) { lgWant = null; lg.close(); } });
@@ -422,9 +452,9 @@
   }
 
   var rows = [];
-  if (S.email) rows.push("<dt>이메일</dt><dd><a href=\"mailto:" + esc(S.email) + "\">" + esc(S.email) + "</a></dd>");
-  if (S.phone) rows.push("<dt>전화</dt><dd><a href=\"tel:" + S.phone.replace(/[^0-9+]/g, "") + "\">" + esc(S.phone) + "</a></dd>");
-  if (!S.email && !S.phone) rows.unshift("<dt>이메일</dt><dd>" + todo() + "</dd>");
+  if (S.email) rows.push("<dt>" + L("이메일", "Email") + "</dt><dd><a href=\"mailto:" + esc(S.email) + "\">" + esc(S.email) + "</a></dd>");
+  if (S.phone) rows.push("<dt>" + L("전화", "Phone") + "</dt><dd><a href=\"tel:" + S.phone.replace(/[^0-9+]/g, "") + "\">" + esc(S.phone) + "</a></dd>");
+  if (!S.email && !S.phone) rows.unshift("<dt>" + L("이메일", "Email") + "</dt><dd>" + todo() + "</dd>");
   $("contactInfo").innerHTML = rows.join("");
   adminInfo();
 
@@ -453,7 +483,7 @@
           var g = a && a[0] && a[0].github;
           if (!g || !/^https:\/\//.test(g)) return next(i + 1);
           if (document.getElementById("ghRow")) return;
-          $("contactInfo").insertAdjacentHTML("beforeend", "<dt>GitHub</dt><dd id=\"ghRow\"><a href=\"" + esc(g) + "\" target=\"_blank\" rel=\"noopener\">" + esc(g.replace(/^https?:\/\//, "")) + "</a> <span class=\"adminonly\">관리자만 보임</span></dd>");
+          $("contactInfo").insertAdjacentHTML("beforeend", "<dt>GitHub</dt><dd id=\"ghRow\"><a href=\"" + esc(g) + "\" target=\"_blank\" rel=\"noopener\">" + esc(g.replace(/^https?:\/\//, "")) + "</a> <span class=\"adminonly\">" + L("관리자만 보임", "Admins only") + "</span></dd>");
         })
         .catch(function () { next(i + 1); });
     })(0);
