@@ -16,17 +16,13 @@
   window.ME_TR = tr;
   if (EN) document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.getAttribute("data-en"); });
   if (EN) document.querySelectorAll("[data-en-label]").forEach(function (el) { el.setAttribute("aria-label", el.getAttribute("data-en-label")); });
-  // 단추(KO/EN)를 누르면 그 언어로, 단추 사이·테두리 등 어디를 눌러도 다른 언어로 바뀐다 (작은 화면에서 빗맞아도 되게)
-  var setLang = function (l) {
-    try { localStorage.setItem("me_lang", l); } catch (e) {}
-    var u = new URL(location.href); u.searchParams.set("lang", l); // 주소에도 넣어 옛 화면(캐시)이 아닌 새 화면을 받게 한다
-    location.replace(u.href);
-  };
+  // KO/EN 은 보통 링크(?lang=ko|en)라 스크립트 없이도 어느 휴대폰에서나 바뀐다.
+  // 여기서는 지금 언어 표시만 하고, 단추 사이 빈틈을 눌러도 다른 언어로 가게 한다.
   document.querySelectorAll(".langsw").forEach(function (sw) {
-    sw.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-lang") === (EN ? "en" : "ko"))); });
+    sw.querySelectorAll("a").forEach(function (a) { a.setAttribute("aria-current", String(a.getAttribute("data-lang") === (EN ? "en" : "ko"))); });
     sw.addEventListener("click", function (e) {
-      var b = e.target.closest("button"), want = b ? b.getAttribute("data-lang") : (EN ? "ko" : "en");
-      if (want !== (EN ? "en" : "ko")) setLang(want);
+      if (e.target.closest("a")) return; // 링크는 그대로 이동
+      location.href = "?lang=" + (EN ? "ko" : "en");
     });
   });
 
