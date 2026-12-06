@@ -81,4 +81,6 @@
 .spgrid .pick:has(input:checked){outline:3px solid #d93025;outline-offset:-3px}
 .spopen{border:0;background:none;padding:2px 0;color:var(--mute);font:inherit;font-size:13px;text-align:left;cursor:pointer}
 .spopen:hover{color:var(--ink)}
-.spgrid .empty{grid-column:1/-1;color:var(--mute);padding:20px 0}
+.spgrid .empty{grid-column:1/-1;color:var(--mute);padding:20px 0}/* 올린 글 보기: 수양관 버튼 */
+.pviewh{margin:0 0 8px;font-weight:700}.pviewh .note{margin-left:6px;font-weight:400;font-size:13px}
+.spsites button small{margin-left:2px;font-size:12px;font-weight:500;opacity:.7}

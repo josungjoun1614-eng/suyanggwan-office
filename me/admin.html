@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#ff4a1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612061800">
-<link rel="stylesheet" href="admin.css?v=202612061800">
+<link rel="stylesheet" href="style.css?v=202612061900">
+<link rel="stylesheet" href="admin.css?v=202612061900">
 </head>
 <body>
 <header class="top">
@@ -112,7 +112,8 @@
 
     <h2 class="listh">올린 글 <span class="note" id="cnt"></span></h2>
     <div class="bulk box" id="bulk" hidden>
-      <label>보기<select id="pview"></select></label>
+      <p class="pviewh">보기 <span class="note">수양관을 누르면 그 수양관 사진만 보입니다</span></p>
+      <div class="spsites" id="pview" role="group" aria-label="보기"></div>
       <div class="bulkrow">
         <label class="chk"><input type="checkbox" id="pall"> 모두 고르기</label>
         <span class="note" id="psel">고른 사진 0장</span>
@@ -130,8 +131,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="../config.js?v=202612061800"></script>
-<script src="site.js?v=202612061800"></script>
-<script src="admin.js?v=202612061800"></script>
+<script src="../config.js?v=202612061900"></script>
+<script src="site.js?v=202612061900"></script>
+<script src="admin.js?v=202612061900"></script>
 </body>
 </html>

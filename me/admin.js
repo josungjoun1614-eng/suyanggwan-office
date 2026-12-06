@@ -66,7 +66,7 @@
   var placeOf = function (p) { return PLACES.indexOf(p.cat) >= 0 ? p.cat : ""; };
   $("psite").innerHTML = opt("", "수양관을 고르세요") + PLACES.map(function (n) { return opt(n, n); }).join("") + opt(OTHER, "기타 (수양관 아님)");
   $("pmove").innerHTML = PLACES.map(function (n) { return opt(n, n); }).join("") + opt(OTHER, "기타 (수양관 아님)");
-  var VIEW = "";
+  var VIEW = PLACES[0] || ""; // 처음엔 첫 수양관 사진만 보인다
   var PICK = {};
 
   // ── 수양관 사진 올리기: 사진 전시실과 따로, 관리자만 보는 보관함 (표 me_site_photos · me-private 의 sphoto/) ──
@@ -220,10 +220,11 @@
       var W = KIND === "photo" ? "사진" : "영상";
       var cnt = function (f) { return list.filter(f).length; };
       var none = cnt(function (p) { return !p.cat; });
-      if (VIEW === "__none" && !none) VIEW = ""; // 다 정했으면 모든 사진 보기로
-      $("pview").innerHTML = opt("", "모든 " + W + " (" + list.length + ")", VIEW === "") +
-        (none ? opt("__none", "수양관 안 정한 " + W + " (" + none + ")", VIEW === "__none") : "") +
-        PLACES.concat([OTHER]).map(function (n) { return opt(n, n + " (" + cnt(function (p) { return n === OTHER ? !!(p.cat && !placeOf(p)) : p.cat === n; }) + ")", VIEW === n); }).join("");
+      if (VIEW === "__none" && !none) VIEW = PLACES[0] || ""; // 다 정했으면 첫 수양관 보기로
+      // 보기: 수양관 버튼 — 고른 수양관 사진만 목록에 나온다
+      var vb = function (v, t, n) { return '<button type="button" data-v="' + esc(v) + '" aria-pressed="' + (VIEW === v) + '">' + esc(t) + " <small>" + n + "</small></button>"; };
+      $("pview").innerHTML = PLACES.concat([OTHER]).map(function (n) { return vb(n, n === OTHER ? "기타" : n, cnt(function (p) { return n === OTHER ? !!(p.cat && !placeOf(p)) : p.cat === n; })); }).join("") +
+        (none ? vb("__none", "수양관 안 정함", none) : "") + vb("", "전체", list.length);
       list = list.filter(function (p) {
         return !VIEW || (VIEW === "__none" ? !p.cat : VIEW === OTHER ? (p.cat && !placeOf(p)) : p.cat === VIEW);
       });
@@ -296,7 +297,7 @@
     if (err || !gone.length) alert("삭제하지 못했습니다: " + (err || "삭제 권한이 없습니다.") + (gone.length ? "\n(" + gone.length + "개는 삭제됨)" : ""));
     else msg((KIND === "photo" ? "사진 " + gone.length + "장을" : "영상 " + gone.length + "개를") + " 삭제했습니다.");
   };
-  $("pview").onchange = function () { VIEW = this.value; PICK = {}; drawList(); };
+  $("pview").onclick = function (e) { var b = e.target.closest("button"); if (!b) return; VIEW = b.getAttribute("data-v"); PICK = {}; drawList(); };
   $("posts").addEventListener("change", function (e) {
     var c = e.target.closest(".pick input"); if (!c) return;
     if (c.checked) PICK[c.getAttribute("data-id")] = 1; else delete PICK[c.getAttribute("data-id")];
