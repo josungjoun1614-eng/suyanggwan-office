@@ -29,7 +29,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 <meta name="apple-mobile-web-app-title" content="베뢰아아카데미">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612061300">
+<link rel="stylesheet" href="style.css?v=202612061400">
 </head>
 <body>
 <header class="top">
@@ -121,13 +121,36 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
     <div class="grid" id="projList"></div>
   </section>
 
-  <section id="gallery" class="wrap sec">
+  <div class="wrap mediarow" id="mediaRow" data-open="">
+  <section id="gallery" class="sec">
     <div class="libhead">
       <h2>사진 전시실</h2>
     </div>
     <div class="phohead" id="phoHead"></div>
     <div class="agrid" id="phoList"></div>
   </section>
+
+  <section id="videos" class="sec">
+    <div class="libhead">
+      <h2>홍보 영상</h2>
+    </div>
+    <div class="phohead" id="vidHead"></div>
+    <div class="agrid" id="vidList"></div>
+  </section>
+
+  <section id="library" class="sec">
+    <div class="libhead">
+      <h2>자료실</h2>
+      <div class="chips" id="libCats" role="group" aria-label="자료 분류" hidden></div>
+    </div>
+    <div class="phohead" id="libHead"></div>
+    <div class="agrid" id="libFolder"></div>
+    <div id="libBody" hidden>
+      <div class="libwho" id="libWho"></div>
+      <ul class="lib" id="libList"></ul>
+    </div>
+  </section>
+  </div>
 
   <dialog class="lb" id="lb" aria-label="사진 크게 보기">
     <figure>
@@ -152,27 +175,6 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
     </div>
     <div class="fvbody" id="fvBody"></div>
   </dialog>
-
-  <section id="videos" class="wrap sec">
-    <div class="libhead">
-      <h2>홍보 영상</h2>
-    </div>
-    <div class="phohead" id="vidHead"></div>
-    <div class="agrid" id="vidList"></div>
-  </section>
-
-  <section id="library" class="wrap sec">
-    <div class="libhead">
-      <h2>자료실</h2>
-      <div class="chips" id="libCats" role="group" aria-label="자료 분류" hidden></div>
-    </div>
-    <div class="phohead" id="libHead"></div>
-    <div class="agrid" id="libFolder"></div>
-    <div id="libBody" hidden>
-      <div class="libwho" id="libWho"></div>
-      <ul class="lib" id="libList"></ul>
-    </div>
-  </section>
 
   <dialog class="lg" id="lg" aria-labelledby="lgTitle">
     <form id="lgForm" novalidate>
@@ -204,10 +206,10 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
   </div>
 </footer>
 
-<script src="../config.js?v=202612061300"></script>
-<script src="site.js?v=202612061300"></script>
-<script src="main.js?v=202612061300"></script>
-<script src="space.js?v=202612061300"></script>
-<script src="install.js?v=202612061300"></script>
+<script src="../config.js?v=202612061400"></script>
+<script src="site.js?v=202612061400"></script>
+<script src="main.js?v=202612061400"></script>
+<script src="space.js?v=202612061400"></script>
+<script src="install.js?v=202612061400"></script>
 </body>
 </html>

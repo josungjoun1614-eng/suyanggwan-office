@@ -73,6 +73,13 @@
   // 수양관별 앨범: 처음엔 수양관 카드, 카드를 누르면 그 수양관 것만 모아 보여 준다.
   // 주소 끝이 #gallery/수양관이름 (사진) · #videos/수양관이름 (영상) 이면 그 앨범이 바로 열린다 (링크로 보내기 좋음).
   var PLACES = S.places || [];
+  // 사진 전시실·홍보 영상·자료실은 한 줄에 나란히. 하나를 열면(#gallery/… 등) 그것만 넓게 보인다.
+  // (다른 hashchange 처리보다 먼저 등록해야 열린 칸으로 바르게 스크롤된다)
+  var rowRoute = function () {
+    var m = /^#(gallery|videos|library)\/./.exec(location.hash);
+    if ($("mediaRow")) $("mediaRow").setAttribute("data-open", m ? m[1] : "");
+  };
+  addEventListener("hashchange", rowRoute); rowRoute();
   var albums = function (o) { // o: sec, head, list, other, unit, what, cover(item), grid, item(item,i), empty
     var all = [], open = null;
     var placeOf = function (d) { return PLACES.indexOf(d.cat) >= 0 ? d.cat : o.other; };

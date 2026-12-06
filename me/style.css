@@ -322,3 +322,24 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 [hidden]{display:none!important}
 .alb.libf .ph0{background:radial-gradient(80% 70% at 70% 20%,#3a2a6a,transparent 70%),radial-gradient(70% 60% at 20% 90%,#0b4a5a,transparent 70%),#0b0c1a}
 .alb.libf .libicon{position:absolute;inset:0;display:grid;place-items:center;font-size:72px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.5))}
+/* 사진 전시실 · 홍보 영상 · 자료실 폴더를 한 줄에 나란히 (하나를 열면 그것만 넓게) */
+.mediarow{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px;padding-block:clamp(56px,9vw,104px);border-bottom:0;background:var(--led) 0 100%/200% 2px repeat-x;animation:ledbottom 5s linear infinite}
+.mediarow>.sec{padding:0;border:0;min-width:0}
+.mediarow>#library.sec{background:none;animation:none}
+.mediarow[data-open=""] .agrid{grid-template-columns:1fr}
+.mediarow[data-open=""] .libhead{margin-bottom:16px}
+.mediarow[data-open=""] .phohead{margin:0 0 14px;min-height:2.6em}
+.mediarow:not([data-open=""]){display:block}
+.mediarow[data-open=gallery]>#videos,.mediarow[data-open=gallery]>#library,
+.mediarow[data-open=videos]>#gallery,.mediarow[data-open=videos]>#library,
+.mediarow[data-open=library]>#gallery,.mediarow[data-open=library]>#videos{display:none}
+@media(max-width:720px){
+  .mediarow{gap:0 10px}
+  .mediarow[data-open=""] .libhead h2{font-size:18px}
+  .mediarow[data-open=""] .phohead{display:none}
+  .mediarow[data-open=""] .alb{aspect-ratio:3/4}
+  .mediarow[data-open=""] .alb .acap{flex-direction:column;align-items:flex-start;gap:2px;font-size:13px}
+  .mediarow[data-open=""] .alb .acap b{font-size:13px}
+  .mediarow[data-open=""] .alb.libf .libicon{font-size:44px}
+}
+.mediarow[data-open=""] #phoHead,.mediarow[data-open=""] #vidHead,.mediarow[data-open=""] #libHead{margin:0 0 14px}
