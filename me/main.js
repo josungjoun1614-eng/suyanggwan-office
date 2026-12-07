@@ -15,6 +15,11 @@
   var tr = function (k) { return EN && DICT[k] || k; };
   window.ME_TR = tr;
   if (EN) document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.getAttribute("data-en"); });
+  // 영어 화면에서는 영어 자막·내레이션 영상으로 바꾼다 (data-en-src / data-en-poster)
+  if (EN) document.querySelectorAll("video[data-en-src]").forEach(function (v) {
+    if (v.getAttribute("data-en-poster")) v.poster = v.getAttribute("data-en-poster");
+    v.src = v.getAttribute("data-en-src");
+  });
   if (EN) document.querySelectorAll("[data-en-label]").forEach(function (el) { el.setAttribute("aria-label", el.getAttribute("data-en-label")); });
   // KO/EN 은 보통 링크(?lang=ko|en)라 스크립트 없이도 어느 휴대폰에서나 바뀐다.
   // 여기서는 지금 언어 표시만 하고, 단추 사이 빈틈을 눌러도 다른 언어로 가게 한다.
