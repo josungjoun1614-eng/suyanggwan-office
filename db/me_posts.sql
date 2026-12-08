@@ -35,4 +35,14 @@ create policy me_public_delete on storage.objects for delete to authenticated
   using (bucket_id = 'me-public' and public.ow_is_admin());
 -- 2026-12-01: 사진 전시실 글(kind = 'photo') 허용
 alter table public.me_posts drop constraint me_posts_kind_check;
-alter table public.me_posts add constraint me_posts_kind_check check (kind in ('video','file','photo'));
+alter table public.me_posts add constraint me_posts_kind_check check (kind in ('video','file','photo'));-- 2026-12-08: 자료실(kind = 'file')은 본부 관리자만 목록·파일을 본다. 수양관 계정·비로그인은 볼 수 없다.
+create or replace function public.ow_is_hq_admin() returns boolean
+  language sql stable security definer set search_path to 'public'
+as $$ select exists (select 1 from ow_profiles where id = auth.uid() and active and role = '관리자' and site_id is null) $$;
+grant execute on function public.ow_is_hq_admin() to authenticated, anon;
+drop policy if exists me_posts_read on public.me_posts;
+create policy me_posts_read on public.me_posts for select to anon, authenticated
+  using (kind <> 'file' or public.ow_is_hq_admin());
+drop policy if exists me_private_read on storage.objects;
+create policy me_private_read on storage.objects for select to authenticated
+  using (bucket_id = 'me-private' and case when name like 'sphoto/%' then public.ow_is_admin() else public.ow_is_hq_admin() end);
