@@ -313,14 +313,15 @@
   };
   var libShown = [], fv = $("fv");
   // 자료실도 폴더 하나로: 처음엔 폴더만 보이고, 누르면(#library/자료실) 자료 목록이 열린다
-  var LIBF = "자료실", libAll = [], libOpen = false;
+  var LIBF = "자료실", libAll = [], libOpen = false, libAdmin = false, libMsg = "";
   var drawLibFolder = function () {
     $("libFolder").hidden = libOpen; $("libBody").hidden = !libOpen; $("libCats").hidden = !libOpen;
     $("libHead").innerHTML = libOpen
       ? '<a class="back" href="#library">' + L("← 폴더 닫기", "← Close folder") + "</a><h3>📁 " + esc(tr(LIBF)) + '</h3><span class="note">' + libAll.length + L("개", libAll.length === 1 ? " file" : " files") + "</span>"
-      : '<p class="note">' + L("폴더를 누르면 자료 목록을 볼 수 있습니다.", "Open the folder to see the files.") + "</p>";
+      : '<p class="note">' + (libAdmin ? L("폴더를 누르면 자료 목록을 볼 수 있습니다.", "Open the folder to see the files.")
+        : L("🔒 자료실은 관리자만 보고 내려받을 수 있습니다. 폴더를 누르고 관리자 계정으로 로그인하세요.", "🔒 The library is for administrators only. Open the folder and sign in with an admin account.")) + "</p>";
     $("libFolder").innerHTML = libOpen ? "" : '<a class="alb allb rootb libf" href="#library/' + encodeURIComponent(LIBF) + '"><span class="ph0" aria-hidden="true"></span>' +
-      '<span class="libicon" aria-hidden="true">📂</span><span class="acap"><b>📁 ' + esc(tr(LIBF)) + '</b><span class="num">' + (libAll.length ? libAll.length + L("개", libAll.length === 1 ? " file" : " files") : L("준비 중", "Coming soon")) + "</span></span></a>";
+      '<span class="libicon" aria-hidden="true">📂</span><span class="acap"><b>📁 ' + esc(tr(LIBF)) + '</b><span class="num">' + (!libAdmin ? L("🔒 관리자 전용", "🔒 Admins only") : libAll.length ? libAll.length + L("개", libAll.length === 1 ? " file" : " files") : L("준비 중", "Coming soon")) + "</span></span></a>";
   };
   var libRoute = function (scroll) {
     var was = libOpen, h = location.hash;
@@ -332,13 +333,18 @@
   var setLib = function (list) { libAll = list; setLib0(list); drawLibFolder(); };
   var setLib0 = filtered("libCats", function (list) {
     libShown = list;
+    if (!libAdmin) {
+      $("libList").innerHTML = '<li class="empty"><p>' + (libMsg || L("🔒 자료실은 관리자만 보고 내려받을 수 있습니다.", "🔒 The library is for administrators only.")) + "</p>" +
+        '<button type="button" class="dl" id="libLogin">' + L("관리자 로그인", "Admin sign-in") + "</button></li>";
+      return;
+    }
     $("libList").innerHTML = list.length ? list.map(function (d, i) {
       var isFile = !!(d.file || d.priv), href = safeUrl(d.file || d.url), vk = viewKind(d);
       var tag = ext(d) ? '<span class="tag">' + esc(ext(d)) + "</span>" : "";
       return "<li><time class=\"num\">" + esc(d.date || "") + "</time><div>" +
         (d.cat ? '<span class="region">' + esc(tr(d.cat)) + "</span>" : "") +
         "<b>" + esc(d.title) + "</b>" + (d.desc ? "<p>" + esc(d.desc) + "</p>" : "") +
-        (d.priv ? '<span class="lock">' + L("🔒 로그인한 직원만 볼 수 있습니다", "🔒 Staff login required") + "</span>" : "") + "</div>" +
+        (d.priv ? '<span class="lock">' + L("🔒 관리자 전용", "🔒 Admins only") + "</span>" : "") + "</div>" +
         '<span class="dls">' + (vk ? '<button type="button" class="dl see" data-i="' + i + '">' + L("보기", "View") + "</button>" : "") +
         (d.priv ? '<button type="button" class="dl get" data-i="' + i + '">' + tag + L("내려받기 ↓", "Download ↓") + "</button>"
           : '<a class="dl" href="' + esc(href) + '"' + (isFile ? ' download="' + esc(d.name || "") + '"' : ' target="_blank" rel="noopener"') + ">" +
@@ -353,7 +359,7 @@
   var showWho = function () {
     var t = getTok();
     $("libWho").innerHTML = t ? "<span>" + esc(t.id) + L(" 로그인됨", " signed in") + "</span><button type=\"button\" id=\"libOut\">" + L("로그아웃", "Sign out") + "</button>" : "";
-    if (t) $("libOut").onclick = function () { sessionStorage.removeItem(KEYS); showWho(); adminInfo(); };
+    if (t) $("libOut").onclick = function () { sessionStorage.removeItem(KEYS); showWho(); adminInfo(); libLoad(); };
   };
   var signed = async function (d, t) {
     var path = d.priv.split("/").map(encodeURIComponent).join("/");
@@ -393,7 +399,7 @@
       var j = await r.json().catch(function () { return {}; });
       if (!r.ok || !j.access_token) { $("lgErr").textContent = /banned/i.test(j.msg || j.error_description || j.message || "") ? L("사용이 중지된 계정입니다.", "This account is disabled.") : L("아이디 또는 비밀번호가 맞지 않습니다.", "Incorrect ID or password."); return; }
       sessionStorage.setItem(KEYS, JSON.stringify({ id: id.split("@")[0], tok: j.access_token, exp: j.expires_at || (Date.now() / 1000 + (j.expires_in || 3600)) }));
-      $("lgPw").value = ""; lg.close(); showWho(); adminInfo();
+      $("lgPw").value = ""; lg.close(); showWho(); adminInfo(); libLoad();
       var f = lgWant; lgWant = null; if (f) f();
     } catch (ex) { $("lgErr").textContent = L("연결하지 못했습니다. 잠시 뒤 다시 해 주세요.", "Could not connect. Please try again shortly."); }
     finally { btn.disabled = false; btn.textContent = L("로그인", "Sign in"); }
@@ -403,6 +409,7 @@
   showWho();
 
   $("libList").addEventListener("click", function (e) {
+    if (e.target.closest("#libLogin")) return askLogin(null);
     var g = e.target.closest(".get");
     if (g) {
       var dd = libShown[+g.getAttribute("data-i")]; if (!dd) return;
@@ -446,11 +453,6 @@
           var d = map(r); d.src = d.file; d.thumb = pub(r.file_path.replace(/\.jpg$/, "_t.jpg")); return d;
         })));
         setVids(baseVids.concat(rows.filter(function (r) { return r.kind === "video"; }).map(map)));
-        setLib(baseLib.concat(rows.filter(function (r) { return r.kind === "file"; }).map(function (r) {
-          var d = map(r);
-          d.file = ""; d.priv = r.file_path || null; // 파일은 비공개 보관함에 있다: 로그인 뒤 잠깐 쓰는 주소로 연다
-          return d;
-        })));
       })
       .catch(function () {});
   }
@@ -461,6 +463,36 @@
   if (!S.email && !S.phone) rows.unshift("<dt>" + L("이메일", "Email") + "</dt><dd>" + todo() + "</dd>");
   $("contactInfo").innerHTML = rows.join("");
   adminInfo();
+
+  // 자료실: 본부 관리자로 로그인했을 때만 목록을 불러온다 (Supabase 정책도 본부 관리자만 허용).
+  // 수양관 계정이나 비로그인은 목록·파일 모두 받을 수 없다.
+  function libLoad() {
+    var toks = adminTokens();
+    libAdmin = false; libMsg = "";
+    if (!toks.length || !CF.url || !window.fetch) { setLib(baseLib); return; }
+    var H = function (t) { return { headers: { apikey: CF.key, Authorization: "Bearer " + t } }; };
+    (function next(i) {
+      if (i >= toks.length) {
+        libMsg = L("이 계정으로는 자료실을 볼 수 없습니다. 자료실은 관리자만 보고 내려받을 수 있습니다.", "This account cannot open the library. It is for administrators only.");
+        setLib(baseLib); return;
+      }
+      fetch(CF.url + "/rest/v1/rpc/ow_is_hq_admin", { method: "POST", headers: { apikey: CF.key, Authorization: "Bearer " + toks[i], "Content-Type": "application/json" }, body: "{}" })
+        .then(function (r) { return r.ok ? r.json() : false; })
+        .then(function (ok) {
+          if (ok !== true) return next(i + 1);
+          return fetch(CF.url + "/rest/v1/me_posts?select=*&kind=eq.file&order=date.desc", H(toks[i]))
+            .then(function (r) { return r.ok ? r.json() : []; })
+            .then(function (rows) {
+              libAdmin = true;
+              setLib(baseLib.concat((Array.isArray(rows) ? rows : []).map(function (r) {
+                return { title: r.title, cat: r.cat, date: r.date, desc: r.description, url: r.url, file: "", priv: r.file_path || null, name: r.file_name };
+              })));
+            });
+        })
+        .catch(function () { next(i + 1); });
+    })(0);
+  }
+  libLoad();
 
   // 관리자에게만: GitHub 주소는 Supabase 표 me_admin_info(관리자만 읽기)에서 가져온다.
   // 관리 페이지나 자료실에서 관리자 계정으로 로그인해 있으면 연락처에 나타난다.
