@@ -949,7 +949,7 @@ routes['leave-edit'] = async id => {
 
 /* ================= 건물 관리 서류 (자격증·법정 교육·법정 점검·안전진단·소방 계획) ================= */
 const DOCS_BUCKET = 'ow-docs';
-const DCATS = ['자격증', '법정 교육', '법정 점검', '안전진단', '소방 계획', '석면 관리', '공사·보수', '인허가·보험', '계약·용역', '기타'];
+const DCATS = ['자격증', '법정 교육', '법정 점검', '안전진단', '소방 계획', '소방계획서 자동화', '석면 관리', '공사·보수', '인허가·보험', '계약·용역', '기타'];
 const DTEMPLATE = [
   ['자격증', '소방안전관리자', '선임 후 2년마다 실무교육'], ['자격증', '전기안전관리자', '선임 유지'], ['자격증', '위험물안전관리자', '선임 유지'], ['자격증', '보일러(에너지관리) 자격', ''],
   ['법정 교육', '소방안전관리자 실무교육', '2년'], ['법정 교육', '전기안전관리자 직무교육', '3년'], ['법정 교육', '산업안전보건교육 (근로자)', '분기·연간'], ['법정 교육', '직장 내 성희롱 예방교육', '1년'], ['법정 교육', '개인정보보호 교육', '1년'], ['법정 교육', '장애인 인식개선 교육', '1년'], ['법정 교육', '퇴직연금 교육', '1년'],
@@ -957,6 +957,7 @@ const DTEMPLATE = [
   ['안전진단', '건축물 정기 안전점검', '반기'], ['안전진단', '정밀안전점검·진단', '대상 시설별'],
   ['소방 계획', '소방안전관리자 업무 수행 기록표', '월 1회 이상', 'fire_log'], ['법정 점검', '위험물 저장소 일반점검 (지하탱크)', '연 1회 이상', 'tank_check'],
   ['소방 계획', '소방계획서', '1년 (변경 시 수정)', 'fire_plan'], ['소방 계획', '자위소방대 편성표', '변경 시'], ['소방 계획', '소방훈련·교육 실시 기록', '연 1회 이상'],
+  ['소방계획서 자동화', '소방계획서 자동 작성 (웹 입력 화면)', '1년 (매년 갱신)'],
   ['석면 관리', '건축물 석면조사 결과서', '보관 (재조사·공사 시 갱신)'], ['석면 관리', '건축물 석면지도', '변경 시 수정·비치'], ['석면 관리', '석면건축물안전관리인 지정·신고', '변경 시 10일 이내 변경신고'],
   ['석면 관리', '석면건축물안전관리인 교육', '신고 후 1년 이내 이수'], ['석면 관리', '석면건축물 손상상태 조사', '6개월마다', 'asb_check'], ['석면 관리', '실내공기 중 석면농도 측정', '2년마다 (측정기관)'], ['석면 관리', '석면 해체·제거 작업 기록', '작업 시'],
   ['공사·보수', '공사·보수 계획서', '공사 전마다', 'work_plan'], ['공사·보수', '공사 완료 보고서', '공사 끝날 때마다', 'work_done'],
@@ -988,6 +989,7 @@ routes.doc = async id => {
   <div class="doc"><div class="doctop"><h2>${esc(d.title)}</h2>${d.expires ? ddayPill(d.expires) : ''}</div>
   <div class="kv">${[['분류', d.category], ['대상·담당', d.holder], ['발급·시행 기관', d.org], ['취득·시행일', d.issued], ['만료·다음 예정일', d.expires], ['주기', d.cycle], ['최근 수정', lt(d.updated_at)]].map(([k, v]) => `<div><span>${k}</span>${esc(v || '')}</div>`).join('')}</div>
   ${d.note ? `<section class="sec"><h3>메모</h3><p class="pre">${esc(d.note)}</p></section>` : ''}
+  ${d.category === '소방계획서 자동화' ? `<section class="sec"><h3>소방계획서 자동 작성</h3><p class="note">왼쪽 칸에 입력하면 문서 전체에 반영되고, 이 수양관 팀원이 함께 보는 곳에 자동 저장됩니다. 인쇄·PDF 저장, 다음 연도로 넘기기도 이 화면에서 합니다.</p><a class="btn pri" href="fireplan.html?doc=${encodeURIComponent(d.id)}" target="_blank" rel="noopener">소방계획서 작성 화면 열기</a></section>` : ''}
   ${FORMS[d.form] ? `<section class="sec"><h3>${esc(FORMS[d.form].name)} 기록 <a class="btn pri" href="#docrec-edit/new-${d.id}" style="margin-left:8px">${FORMS[d.form].kind === 'plan' ? '+ 소방계획서 작성' : FORMS[d.form].addLabel || '+ 기록 작성'}</a></h3><div id="recs"><p class="note">불러오는 중…</p></div></section>` : ''}
   <section class="sec"><h3>첨부 서류</h3>${(d.files || []).length ? `<ul class="list">${d.files.map((f, i) => `<li><span>${/^image\//.test(f.type || '') ? '🖼️' : '📄'} ${esc(f.name)}</span><button class="ghost" data-open="${i}">열기</button></li>`).join('')}</ul>` : '<p class="note">첨부된 파일이 없습니다. <b>수정·갱신</b>에서 PDF·사진·한글·엑셀 파일을 올릴 수 있습니다.</p>'}</section></div>`;
   if (FORMS[d.form]) { const fm = FORMS[d.form]; const recs = await q(sb.from('ow_doc_records').select('id,date,performer,results,header,approvals').eq('doc_id', d.id).order('date', { ascending: false }).limit(60));
