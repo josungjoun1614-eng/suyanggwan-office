@@ -80,6 +80,7 @@
 <body>
 <header>
   <h1>🔥 소방계획서 자동 작성 <small id="siteLabel" style="font-weight:500;color:#5f6b7a">· </small></h1>
+  <button class="primary" id="btnDone" title="지금 내용을 저장하고, 한글·Word용 파일로 내려받습니다 (사무 자동화에서는 서류함에도 첨부)" style="background:#1a7f37;border-color:#1a7f37">✅ 작성 완료 · 저장 및 다운로드</button>
   <button class="primary" id="btnNext" title="모든 날짜를 1년 뒤로 옮기고 개정이력에 한 줄을 추가합니다">다음 연도로 넘기기</button>
   <button id="btnPrint">인쇄 / PDF 저장</button>
   <button id="btnDoc" title="한글이나 Word에서 열 수 있는 파일로 저장합니다">한글·Word용 파일</button>
@@ -324,7 +325,7 @@ $('#btnNext').onclick = () => {
   alert(`${y + 1}년 계획서로 넘겼어요. 훈련 차수, 화재보험 기간, 실제 훈련 날짜는 직접 확인해 주세요.`);
 };
 $('#btnPrint').onclick = () => window.print();
-$('#btnDoc').onclick = () => {
+function docFile() {
   const clone = docEl.cloneNode(true);
   clone.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
   clone.querySelectorAll('.f').forEach(s => s.replaceWith(document.createTextNode(s.textContent)));
@@ -332,7 +333,41 @@ $('#btnDoc').onclick = () => {
   clone.querySelectorAll('.page').forEach((p, i) => { if (i) p.insertAdjacentHTML('beforebegin', '<br style="page-break-before:always" clear="all">'); });
   const css = `body{font-family:"맑은 고딕",sans-serif;font-size:10pt} p{margin:0} table{border-collapse:collapse} td{padding:1pt 3pt;font-size:9.5pt} .a-center{text-align:center} .a-right{text-align:right} img{max-width:16cm} .box{text-align:center;font-size:26pt;font-weight:bold}`;
   const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>소방계획서</title><style>${css}</style></head><body>${clone.innerHTML}</body></html>`;
-  download(new Blob(['﻿' + html], { type: 'application/msword' }), `소방계획서_${SITE.name || ''}_${state.data.planYear}.doc`);
+  return new Blob(['﻿' + html], { type: 'application/msword' });
+}
+$('#btnDoc').onclick = () => download(docFile(), `소방계획서_${SITE.name || ''}_${state.data.planYear}.doc`);
+
+// ---------- 작성 완료: 바로 저장 → (사무 자동화) 서류함에 첨부 → 내려받기 ----------
+async function flushSave() {
+  if (!DB) return save();
+  save(); clearTimeout(dbTimer); await dbSave();
+  while (dbBusy) await new Promise(r => setTimeout(r, 200));
+  if (/실패/.test($('#status').textContent)) throw new Error($('#status').textContent);
+}
+$('#btnDone').onclick = async () => {
+  const left = docEl.querySelectorAll('.todo, .todo-cell').length;
+  const ok = confirm((left ? `아직 주황 칸 ${left}곳이 남아 있어요.\n\n` : '') + '작성을 완료할까요?\n\n· 지금 내용을 저장하고\n' + (DB ? '· 건물 관리 서류의 이 항목에 완성본 파일을 첨부하고\n' : '') + '· 한글·Word에서 열 수 있는 파일(.doc)로 내려받습니다.');
+  if (!ok) return;
+  const btn = $('#btnDone'); btn.disabled = true;
+  const d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const name = `소방계획서_${SITE.name || ''}_${state.data.planYear}년_완성본_${today}.doc`;
+  try {
+    status('저장 중…'); await flushSave();
+    const blob = docFile();
+    if (DB) {
+      status('서류함에 첨부하는 중…');
+      const path = `${DOCROW.site_id}/${crypto.randomUUID()}.doc`;
+      const up = await sb.storage.from('ow-docs').upload(path, blob, { contentType: 'application/msword', upsert: false });
+      if (up.error) throw up.error;
+      const { data: cur, error: e1 } = await sb.from('ow_docs').select('files').eq('id', DOCROW.id).maybeSingle(); if (e1) throw e1;
+      const files = [...((cur && cur.files) || []), { path, name, type: 'application/msword', at: new Date().toISOString() }];
+      const { error: e2 } = await sb.from('ow_docs').update({ files, issued: today, updated_at: new Date().toISOString() }).eq('id', DOCROW.id); if (e2) throw e2;
+    }
+    download(blob, name);
+    status('작성 완료 ' + d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + (DB ? ' · 서류함 첨부됨' : '') + ' · 내려받음');
+    alert('작성 완료!\n\n' + (DB ? '· 저장했고, 건물 관리 서류에 "' + name + '" 파일을 첨부했어요.\n' : '· 저장했어요.\n') + '· 같은 파일을 이 컴퓨터로 내려받았어요(다운로드 폴더).');
+  } catch (e) { status('완료 처리 실패'); alert('완료 처리 중 문제가 생겼어요: ' + (e.message || e) + '\n내용은 화면에 그대로 있으니 잠시 후 다시 눌러 주세요.'); }
+  btn.disabled = false;
 };
 $('#btnBackup').onclick = () => { save(); download(new Blob([JSON.stringify({ app: 'firePlan', version: VERSION, site: SITE, state })], { type: 'application/json' }), `소방계획서_백업_${SITE.name || ''}_${state.data.planYear}_${new Date().toISOString().slice(0, 10)}.json`); };
 $('#btnRestore').onclick = () => { $('#fileRestore').value = ''; $('#fileRestore').click(); };
