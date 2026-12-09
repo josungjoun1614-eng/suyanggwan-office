@@ -60,13 +60,13 @@
   .photo.filled { border-style: solid; }
   input[type=file] { display: none; }
   @media print {
-    /* 여백 0: 브라우저가 머리글·바닥글(주소, 날짜)을 넣을 자리가 없어 찍히지 않음. 여백은 각 쪽 안쪽 패딩으로 대신함 */
-    @page { size: A4; margin: 0; }
+    /* 쪽 번호는 페이지 여백 상자로 직접 넣음. 여백 상자를 쓰면 브라우저 자체 머리글·바닥글(주소, 날짜)은 찍히지 않음 */
+    @page { size: A4; margin: 10mm 0 12mm; @top-center { content: ""; } @bottom-center { content: "- " counter(page) " -"; font-size: 9pt; color: #333; } }
     body { display: block; background: #fff; }
     header, aside { display: none !important; }
     main { display: block; }
     #wrap { overflow: visible; padding: 0; }
-    .page { box-shadow: none; margin: 0 auto; padding: 12mm 17mm; min-height: 0; break-after: page; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .page { box-shadow: none; margin: 0 auto; padding: 2mm 17mm 0; min-height: 0; break-after: page; }
     .page:last-child { break-after: auto; }
     .f { background: none; padding: 0; }
     .f.empty::before { content: ""; }
