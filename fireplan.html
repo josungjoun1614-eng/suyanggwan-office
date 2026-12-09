@@ -178,11 +178,12 @@ function dbSaveSoon() { clearTimeout(dbTimer); status('저장 중…'); dbTimer 
 async function dbSave() {
   if (dbBusy) { dbAgain = true; return; }
   dbBusy = true;
-  const body = { doc_id: DOCROW.id, site_id: DOCROW.site_id, date: new Date().toISOString().slice(0, 10), performer: MYNAME || null, header: { data: state.data, revs: state.revs }, report: { docHtml: state.docHtml }, updated_at: new Date().toISOString() };
+  // 수정할 때는 doc_id·site_id를 보내지 않음(저장소가 이 두 칸의 변경을 막아 둠). 새로 만들 때만 넣음
+  const body = { date: new Date().toISOString().slice(0, 10), performer: MYNAME || null, header: { data: state.data, revs: state.revs }, report: { docHtml: state.docHtml }, updated_at: new Date().toISOString() };
   if (photosDirty || !REC) body.results = { photos: state.photos };
   try {
     if (REC) { const { error } = await sb.from('ow_doc_records').update(body).eq('id', REC.id); if (error) throw error; }
-    else { const { data, error } = await sb.from('ow_doc_records').insert(body).select('id').single(); if (error) throw error; REC = data; }
+    else { const { data, error } = await sb.from('ow_doc_records').insert({ ...body, doc_id: DOCROW.id, site_id: DOCROW.site_id }).select('id').single(); if (error) throw error; REC = data; }
     photosDirty = false;
     status('저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) + ' (팀 공유)');
   } catch (e) { status('저장 실패: ' + (e.message || e)); }
