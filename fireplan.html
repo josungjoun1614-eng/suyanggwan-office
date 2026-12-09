@@ -346,9 +346,39 @@ $('#btnDoc').onclick = () => download(docFile(), `소방계획서_${SITE.name ||
 
 // ---------- 작성 완료: 바로 저장 → (사무 자동화) 서류함에 첨부 → 내려받기 ----------
 // ---------- PDF 만들기 (인쇄 모양: A4, 위 10mm·아래 12mm 여백, 아래 가운데 쪽 번호) ----------
-function loadScript(src) { return new Promise((ok, no) => { if (window.html2pdf) return ok(); const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error('PDF 도구를 불러오지 못했어요(인터넷 연결 확인)')); document.head.appendChild(sc); }); }
+function loadScript(src, name) { return new Promise((ok, no) => { if (window[name]) return ok(); const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => no(new Error('PDF 도구를 불러오지 못했어요(인터넷 연결 확인)')); document.head.appendChild(sc); }); }
+// 화면 한 부분(.page)을 그림으로 찍은 뒤, 표의 줄·글자 줄 사이에서만 잘라 A4 쪽으로 나눔
+function pdfCuts(pg, pageH) {
+  const pr = pg.getBoundingClientRect(), H = pr.height, iv = [], ink = [];
+  const add = (r, lim) => { if (r.height <= 0 || r.width <= 0) return; const a = r.top - pr.top, b = r.bottom - pr.top; ink.push([a, b]); if (r.height < lim) iv.push([a, b]); };
+  pg.querySelectorAll('tr').forEach(tr => { if (!tr.querySelector('table')) add(tr.getBoundingClientRect(), pageH * 0.8); });
+  pg.querySelectorAll('img, .photo').forEach(e => add(e.getBoundingClientRect(), pageH));
+  const w = document.createTreeWalker(pg, NodeFilter.SHOW_TEXT), rg = document.createRange();
+  for (let t; (t = w.nextNode());) { if (!t.data.trim()) continue; rg.selectNodeContents(t); for (const r of rg.getClientRects()) add(r, pageH); }
+  iv.sort((x, y) => x[0] - y[0]);
+  const m = []; for (const [a, b] of iv) { const l = m[m.length - 1]; if (l && a < l[1] - 0.5) l[1] = Math.max(l[1], b); else m.push([a, b]); }
+  const cuts = []; let s = 0;
+  while (s < H - 1) {
+    let e = s + pageH;
+    if (e >= H) e = H;
+    else { const hit = m.find(([a, b]) => a < e && e < b); if (hit && hit[0] - 1 > s + pageH * 0.3) e = hit[0] - 1; }
+    if (ink.some(([a, b]) => Math.min(b, e) - Math.max(a, s) > 2)) cuts.push([s, e]);
+    s = e;
+  }
+  return cuts;
+}
+// 줄이 바뀌며 둘로 나뉜 낱말(전화번호 등)은 그림으로 찍을 때 겹쳐 그려지므로, 글자 사이에 보이지 않는 줄바꿈 자리를 넣음
+function splitWrappedWords(root) {
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), rg = document.createRange(), todo = [];
+  for (let t; (t = w.nextNode());) {
+    const re = /\S{2,}/g; let mt;
+    while ((mt = re.exec(t.data))) { rg.setStart(t, mt.index); rg.setEnd(t, mt.index + mt[0].length); const rs = [...rg.getClientRects()].filter(r => r.width > 0); if (rs.length > 1 && new Set(rs.map(r => Math.round(r.top))).size > 1) { todo.push(t); break; } }
+  }
+  for (const t of todo) t.data = t.data.replace(/\S{2,}/g, s => [...s].join('\u200B'));
+}
 async function pdfFile() {
-  await loadScript('https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.2/dist/html2pdf.bundle.min.js');
+  await loadScript('https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js', 'html2canvas');
+  await loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js', 'jspdf');
   const box = document.createElement('div'); box.className = 'pdfmode';
   box.innerHTML = docEl.innerHTML;
   box.querySelectorAll('[contenteditable]').forEach(e => e.removeAttribute('contenteditable'));
@@ -357,13 +387,23 @@ async function pdfFile() {
   document.body.appendChild(box);
   try {
     await Promise.all([...box.querySelectorAll('img')].map(im => im.complete ? 0 : new Promise(r => { im.onload = im.onerror = r; })));
-    const pages = [...box.querySelectorAll('.page')];
-    const tallest = Math.max(...pages.map(p => p.scrollHeight));
-    const scale = Math.max(0.8, Math.min(1.6, 30000 / tallest)); // 그림판 최대 높이 넘지 않게
-    const opt = { margin: [10, 0, 12, 0], image: { type: 'jpeg', quality: 0.85 }, html2canvas: { scale, useCORS: true, backgroundColor: '#ffffff' }, jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }, pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', 'img', '.pic', '.photo', '.box'] } };
-    let w = html2pdf().set(opt).from(pages[0]).toPdf();
-    for (const p of pages.slice(1)) w = w.get('pdf').then(pdf => { pdf.addPage(); }).from(p).toContainer().toCanvas().toPdf();
-    const pdf = await w.get('pdf');
+    splitWrappedWords(box);
+    const pdf = new jspdf.jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait', compress: true });
+    let first = true;
+    for (const pg of box.querySelectorAll('.page')) {
+      const pr = pg.getBoundingClientRect(), pxmm = pr.width / 210, pageH = 275 * pxmm; // 위 10mm·아래 12mm 여백
+      const cuts = pdfCuts(pg, pageH);
+      if (!cuts.length) continue;
+      const canvas = await html2canvas(pg, { scale: Math.min(2, 30000 / pr.height), useCORS: true, backgroundColor: '#ffffff', logging: false });
+      const k = canvas.height / pr.height;
+      for (const [a, b] of cuts) {
+        const part = document.createElement('canvas'); part.width = canvas.width; part.height = Math.max(1, Math.round((b - a) * k));
+        const g = part.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, part.width, part.height);
+        g.drawImage(canvas, 0, Math.round(a * k), canvas.width, part.height, 0, 0, part.width, part.height);
+        if (!first) pdf.addPage(); first = false;
+        pdf.addImage(part.toDataURL('image/jpeg', 0.85), 'JPEG', 0, 10, 210, (b - a) / pxmm);
+      }
+    }
     const n = pdf.internal.getNumberOfPages();
     for (let i = 1; i <= n; i++) { pdf.setPage(i); pdf.setFontSize(9); pdf.setTextColor(51); pdf.text('- ' + i + ' -', 105, 291, { align: 'center' }); }
     return pdf.output('blob');
