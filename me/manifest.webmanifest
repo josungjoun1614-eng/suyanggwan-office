@@ -9,7 +9,7 @@
   "display": "standalone",
   "display_override": ["window-controls-overlay", "standalone"],
   "background_color": "#ffffff",
-  "theme_color": "#ff4a1c",
+  "theme_color": "#ffffff",
   "icons": [
     {
       "src": "../icons/icon-192.png",
