@@ -584,7 +584,10 @@
         '회전 속도 (시간 축)': 'Rotation speed (time axis)', '입체 깊이 (레이어 간격)': 'Depth (layer spacing)',
         '발광 & 파동 강도': 'Glow & wave strength', '공간 입자': 'Particles', '투사 링': 'Rings', '호흡 파동': 'Pulse'
       };
-      document.documentElement.lang = 'en';
+      var R = document.documentElement; R.lang = 'en';
+      // 브라우저 자동 번역(영어→한국어)이 다시 한글로 바꾸지 않도록
+      R.setAttribute('translate', 'no'); R.classList.add('notranslate');
+      var mt = document.createElement('meta'); mt.name = 'google'; mt.content = 'notranslate'; document.head.appendChild(mt);
       document.title = D[document.title.trim()] || document.title;
       var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
       while ((n = w.nextNode())) { var k = n.nodeValue.trim(); if (D[k]) n.nodeValue = n.nodeValue.replace(k, D[k]); }
