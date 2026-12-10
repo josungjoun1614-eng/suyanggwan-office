@@ -46,3 +46,13 @@ create policy me_posts_read on public.me_posts for select to anon, authenticated
 drop policy if exists me_private_read on storage.objects;
 create policy me_private_read on storage.objects for select to authenticated
   using (bucket_id = 'me-private' and case when name like 'sphoto/%' then public.ow_is_admin() else public.ow_is_hq_admin() end);
+
+-- 영상 멀티 뷰어 기본 영상 설정 (관리자 지정)
+create table if not exists public.me_settings (key text primary key, value text, updated_at timestamptz not null default now());
+alter table public.me_settings enable row level security;
+drop policy if exists me_settings_read on public.me_settings;
+create policy me_settings_read on public.me_settings for select using (true);
+drop policy if exists me_settings_write on public.me_settings;
+create policy me_settings_write on public.me_settings for all to authenticated using (public.ow_is_hq_admin()) with check (public.ow_is_hq_admin());
+grant select on public.me_settings to anon, authenticated;
+grant insert, update, delete on public.me_settings to authenticated;
