@@ -37,17 +37,3 @@
   };
   if (how) { document.getElementById("howClose").onclick = function () { how.close(); }; how.addEventListener("click", function (e) { if (e.target === how) how.close(); }); }
 })();
-/* 설치된 앱의 제목 줄 색: 레이저 7색(빨주노초파남보)이 차례로 흐르게 (theme-color 를 계속 바꾼다) */
-(function () {
-  var app = matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: minimal-ui)").matches;
-  if (!app || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  var meta = document.querySelector('meta[name="theme-color"]'); if (!meta) return;
-  var C = [[255,0,76],[255,122,0],[255,214,0],[0,200,110],[0,170,255],[58,91,255],[180,0,255]];
-  var t0 = performance.now(), per = 900; // 한 색에서 다음 색까지 0.9초
-  function hex(n) { n = Math.round(n); return (n < 16 ? "0" : "") + n.toString(16); }
-  setInterval(function () {
-    if (document.hidden) return;
-    var x = ((performance.now() - t0) / per) % C.length, i = Math.floor(x), f = x - i, a = C[i], b = C[(i + 1) % C.length];
-    meta.setAttribute("content", "#" + hex(a[0] + (b[0] - a[0]) * f) + hex(a[1] + (b[1] - a[1]) * f) + hex(a[2] + (b[2] - a[2]) * f));
-  }, 80);
-})();
