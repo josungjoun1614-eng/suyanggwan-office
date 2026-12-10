@@ -296,11 +296,11 @@ button.dl{background:var(--bg);color:var(--ink);font:inherit;font-weight:700;fon
 .howbox .hownote{margin-top:14px;padding:10px 12px;border-radius:10px;background:#fff4ef;font-size:14px;line-height:1.6;color:#7a3a22}
 /* 소개: LED 색이 흐르는 글자 (어두운 우주 배경에 맞춰 밝은 색) */
 #about{--led-soft:linear-gradient(90deg,#ff6b8f,#ffb066,#fff07a,#7dffb6,#6fe3ff,#a99bff,#ff8be8,#ff6b8f)}
-#about h2,#about .big,#about .stats b{background:var(--led-soft);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ledflow 7s linear infinite}
-#about .big{text-shadow:none;filter:drop-shadow(0 2px 12px rgba(5,6,15,.85))}
+#about h2,#about .stats b{background:var(--led-soft);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:ledflow 7s linear infinite}
+#about .big{color:#fff;text-shadow:0 2px 12px rgba(5,6,15,.85)}
 #about h2{animation-duration:5s;filter:drop-shadow(0 0 10px rgba(169,155,255,.45))}
 #about .stats b{animation-duration:5s;filter:drop-shadow(0 0 8px rgba(255,139,232,.35))}
-@media(prefers-reduced-motion:reduce){#about h2,#about .big,#about .stats b{animation:none}}
+@media(prefers-reduced-motion:reduce){#about h2,#about .stats b{animation:none}}
 /* 첫 화면 큰 제목: LED 색이 흐르는 파장 */
 .hero h1{background:linear-gradient(90deg,#ff6b8f,#ffb066,#fff07a,#7dffb6,#6fe3ff,#a99bff,#ff8be8,#ff6b8f);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 0 18px rgba(169,155,255,.45)) drop-shadow(0 2px 14px rgba(5,6,15,.8));animation:ledflow 6s linear infinite}
 @media(prefers-reduced-motion:reduce){.hero h1{animation:none}}
