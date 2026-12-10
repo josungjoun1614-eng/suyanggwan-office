@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 영상 멀티 뷰어 · 홀로그램 & 필터</title>
+<style>
+  :root{--bg:#05070d;--panel:rgba(14,20,38,.86);--line:#2a3658;--txt:#e2e8f5;--mut:#8b97b5;--acc:#6d5dfc}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--txt);overflow:hidden;
+    font-family:system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:13px}
+  #cv{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+  .bar{position:fixed;left:50%;transform:translateX(-50%);z-index:5;display:flex;gap:4px;flex-wrap:wrap;justify-content:center;
+    background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px;max-width:calc(100% - 24px)}
+  #tabs{top:58px}
+  #tools{bottom:12px;align-items:center;padding:6px 8px;gap:6px}
+  .bar button,.bar select,.bar label.btn{background:transparent;color:var(--txt);border:0;border-radius:8px;padding:7px 12px;font:inherit;cursor:pointer;white-space:nowrap}
+  .bar button:hover,.bar label.btn:hover{background:rgba(255,255,255,.07)}
+  #tabs button.on{background:var(--acc);color:#fff;font-weight:700}
+  .bar select{background:#141c33;border:1px solid var(--line)}
+  #file{display:none}
+  #badge{position:fixed;left:12px;top:58px;z-index:5;background:rgba(0,0,0,.55);border:1px solid #334;border-radius:999px;padding:4px 10px;font-size:11.5px;color:#cbd5e1}
+  #drop{position:fixed;inset:0;z-index:9;display:none;place-items:center;background:rgba(109,93,252,.25);border:3px dashed #a99bff;font-size:20px;font-weight:700}
+  body.dragging #drop{display:grid}
+  /* 홈 칸에 끼워 넣을 때(?embed): 도구 숨기고 모드만 자동으로 바뀜 */
+  body.embed #tools, body.embed #tabs, body.embed #badge{display:none}
+  #mode{display:none;position:fixed;left:10px;bottom:8px;z-index:5;font-size:12px;color:#e2e8f5;background:rgba(15,23,42,.7);border:1px solid #334155;border-radius:6px;padding:3px 8px;pointer-events:none}
+  body.embed #mode{display:block}
+  @media(max-width:700px){#tabs{top:10px}#badge{display:none}.bar button,.bar select,.bar label.btn{padding:6px 8px;font-size:12px}}
+</style>
+</head>
+<body>
+<canvas id="cv" role="img" aria-label="영상 멀티 뷰어 화면"></canvas>
+<div id="badge"></div>
+<div id="tabs" class="bar" role="tablist">
+  <button data-m="holo" class="on">4면 홀로그램</button>
+  <button data-m="filter">원본 / 필터</button>
+  <button data-m="mirror">4분할 미러</button>
+  <button data-m="grid">컬러 그리드</button>
+  <button data-m="ana">3D 애너글리프</button>
+</div>
+<div id="tools" class="bar">
+  <button id="bPlay">⏸ 일시정지</button>
+  <button id="bSound">🔇 소리 켜기</button>
+  <select id="flt" title="필터">
+    <option value="none">필터 없음</option>
+    <option value="grayscale(1)">흑백</option>
+    <option value="sepia(1)">세피아</option>
+    <option value="invert(1)">반전</option>
+    <option value="saturate(2.2) contrast(1.15)">선명하게</option>
+    <option value="hue-rotate(160deg) saturate(1.6)">네온</option>
+    <option value="blur(3px)">흐리게</option>
+  </select>
+  <label class="btn" for="file">📂 내 영상 불러오기</label><input id="file" type="file" accept="video/*">
+  <button id="bReset">↺ 기본 영상</button>
+</div>
+<div id="mode"></div>
+<div id="drop">영상을 여기에 놓으세요</div>
+<video id="vid" muted loop playsinline preload="auto" crossorigin="anonymous" style="display:none"></video>
+
+<script>
+(function(){
+  var q=location.search, EMBED=/[?&]embed\b/.test(q);
+  var m=/[?&]lang=(en|ko)\b/.exec(q), L=m?m[1]:null;
+  try{if(!L)L=localStorage.getItem('me_lang');}catch(e){}
+  var EN=L==='en';
+  if(EMBED)document.body.classList.add('embed');
+  var T=EN?{
+    title:'3D Video Multi-Viewer · Hologram & Filters',holo:'4-Side Hologram',filter:'Original / Filter',mirror:'4-Way Mirror',grid:'Color Grid',ana:'3D Anaglyph',
+    pause:'⏸ Pause',play:'▶ Play',sOn:'🔊 Sound off',sOff:'🔇 Sound on',load:'📂 Load my video',reset:'↺ Default video',drop:'Drop a video here',
+    badgeDef:'Sample: A Little Shelter in the Forest · drag & drop or load your own video',badgeOwn:'Your video (plays only in this browser, not uploaded)',
+    flt:['No filter','Grayscale','Sepia','Invert','Vivid','Neon','Blur'],aria:'Video multi-viewer screen'
+  }:{
+    title:'3D 영상 멀티 뷰어 · 홀로그램 & 필터',holo:'4면 홀로그램',filter:'원본 / 필터',mirror:'4분할 미러',grid:'컬러 그리드',ana:'3D 애너글리프',
+    pause:'⏸ 일시정지',play:'▶ 재생',sOn:'🔊 소리 끄기',sOff:'🔇 소리 켜기',load:'📂 내 영상 불러오기',reset:'↺ 기본 영상',drop:'영상을 여기에 놓으세요',
+    badgeDef:'기본 영상: 숲속의 작은 쉼터 · 파일을 끌어다 놓거나 불러오세요',badgeOwn:'내 영상 (이 브라우저에서만 재생, 어디에도 올라가지 않음)',
+    flt:['필터 없음','흑백','세피아','반전','선명하게','네온','흐리게'],aria:'영상 멀티 뷰어 화면'
+  };
+  if(EN){var R=document.documentElement;R.lang='en';R.setAttribute('translate','no');R.classList.add('notranslate');
+    var mt=document.createElement('meta');mt.name='google';mt.content='notranslate';document.head.appendChild(mt);}
+  document.title=T.title;
+  document.querySelectorAll('#tabs button').forEach(function(b){b.textContent=T[b.dataset.m];});
+  document.querySelectorAll('#flt option').forEach(function(o,i){o.textContent=T.flt[i];});
+  document.querySelector('label[for=file]').textContent=T.load;
+  document.getElementById('bReset').textContent=T.reset;
+  document.getElementById('drop').textContent=T.drop;
+  document.getElementById('cv').setAttribute('aria-label',T.aria);
+
+  var cv=document.getElementById('cv'),cx=cv.getContext('2d'),v=document.getElementById('vid');
+  var DEF=EN?'intro_en.mp4?v=2':'intro.mp4?v=1';
+  var mode='holo',flt='none',own=null,t0=performance.now();
+  var badge=document.getElementById('badge');
+  function setBadge(){badge.textContent=own?T.badgeOwn:T.badgeDef;}
+  function useSrc(src){v.src=src;v.load();v.play().catch(function(){});setBadge();}
+  useSrc(DEF);
+
+  // 캔버스 크기
+  var W=0,H=0,DPR=1;
+  function fit(){DPR=Math.min(window.devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR|0;cv.height=H*DPR|0;}
+  addEventListener('resize',fit);fit();
+
+  // 애너글리프용 작은 캔버스
+  var ac=document.createElement('canvas'),ax=ac.getContext('2d',{willReadFrequently:true});
+
+  function ready(){return v.readyState>=2&&v.videoWidth>0;}
+  // 영상을 (x,y,w,h) 칸에 비율 유지해서 그림
+  function drawFit(x,y,w,h){
+    var vw=v.videoWidth,vh=v.videoHeight,s=Math.min(w/vw,h/vh),dw=vw*s,dh=vh*s;
+    cx.drawImage(v,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+  }
+  // 영상이 없을 때 보여 줄 데모(빛나는 구와 고리)
+  function demo(t){
+    var c=Math.min(W,H)*DPR,x=cv.width/2,y=cv.height/2,r=c*.18;
+    var g=cx.createRadialGradient(x,y,0,x,y,r*1.8);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.35,'rgba(240,120,255,.65)');g.addColorStop(1,'rgba(80,40,200,0)');
+    cx.fillStyle=g;cx.beginPath();cx.arc(x,y,r*1.8,0,7);cx.fill();
+    cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=3*DPR;
+    for(var i=0;i<2;i++){cx.beginPath();cx.ellipse(x,y,r*(1.1+i*.08),r*.45,Math.sin(t/900+i)*.25,0,7);cx.stroke();}
+    for(var k=0;k<40;k++){var a=k/40*6.283+t/1500,rr=r*(1.35+.12*Math.sin(t/400+k));cx.fillStyle=k%2?'rgba(80,140,255,.9)':'rgba(255,80,80,.9)';
+      cx.beginPath();cx.arc(x+Math.cos(a)*rr,y+Math.sin(a)*rr*.55,3.2*DPR,0,7);cx.fill();}
+  }
+
+  function frame(now){
+    requestAnimationFrame(frame);
+    if(document.hidden||!vis)return;
+    var w=cv.width,h=cv.height;cx.setTransform(1,0,0,1,0,0);cx.filter='none';cx.globalCompositeOperation='source-over';
+    cx.fillStyle='#000';cx.fillRect(0,0,w,h);
+    if(!ready()){demo(now);return;}
+    if(mode==='holo'){
+      // 피라미드 홀로그램용 4면 배치: 가운데를 중심으로 위·아래·왼쪽·오른쪽
+      var s=Math.min(w,h),cw=s*.32,ch=Math.min(cw*v.videoHeight/v.videoWidth,s*.5-cw/2-s*.02),gap=cw/2+s*.01;  /* 이웃 면과 겹치지 않게 중심에서 cw/2 이상 떨어뜨림 */
+      var cxm=w/2,cym=h/2;
+      [[0,0],[Math.PI/2,1],[Math.PI,2],[-Math.PI/2,3]].forEach(function(p){
+        cx.save();cx.translate(cxm,cym);cx.rotate(p[0]);
+        cx.drawImage(v,-cw/2,gap,cw,ch);
+        cx.restore();
+      });
+      cx.strokeStyle='rgba(56,189,248,.35)';cx.lineWidth=1*DPR;
+      cx.beginPath();cx.moveTo(cxm-s/2,cym-s/2);cx.lineTo(cxm+s/2,cym+s/2);cx.moveTo(cxm+s/2,cym-s/2);cx.lineTo(cxm-s/2,cym+s/2);cx.stroke();
+    }else if(mode==='filter'){
+      cx.filter=flt;drawFit(0,0,w,h);cx.filter='none';
+    }else if(mode==='mirror'){
+      var hw=w/2,hh=h/2;
+      [[1,1,0,0],[-1,1,w,0],[1,-1,0,h],[-1,-1,w,h]].forEach(function(p){
+        cx.save();cx.translate(p[2],p[3]);cx.scale(p[0],p[1]);drawFit(0,0,hw,hh);cx.restore();
+      });
+    }else if(mode==='grid'){
+      var n=3,gw=w/n,gh=h/n;
+      for(var i=0;i<n*n;i++){cx.filter='hue-rotate('+(i*40+((now-t0)/30)%360)+'deg) saturate(1.6)';drawFit((i%n)*gw+2,((i/n)|0)*gh+2,gw-4,gh-4);}
+      cx.filter='none';
+    }else if(mode==='ana'){
+      // 왼쪽 눈(빨강)과 오른쪽 눈(청록)을 옆으로 어긋나게 겹쳐 입체 느낌
+      var aw=Math.min(640,w),ah=Math.round(aw*h/w);ac.width=aw;ac.height=ah;
+      ax.fillStyle='#000';ax.fillRect(0,0,aw,ah);
+      var vw=v.videoWidth,vh=v.videoHeight,sc=Math.min(aw/vw,ah/vh),dw=vw*sc,dh=vh*sc,ox=(aw-dw)/2,oy=(ah-dh)/2;
+      ax.drawImage(v,ox,oy,dw,dh);
+      var im=ax.getImageData(0,0,aw,ah),d=im.data,o=new Uint8ClampedArray(d.length),sh=Math.max(3,Math.round(aw*.012*(1+.5*Math.sin(now/700))));
+      for(var y=0;y<ah;y++)for(var x=0;x<aw;x++){var i2=(y*aw+x)*4,l=(y*aw+Math.max(0,x-sh))*4,r2=(y*aw+Math.min(aw-1,x+sh))*4;
+        o[i2]=d[l]*.6+d[l+1]*.4;o[i2+1]=d[r2+1];o[i2+2]=d[r2+2];o[i2+3]=255;}
+      im.data.set(o);ax.putImageData(im,0,0);
+      cx.imageSmoothingEnabled=true;cx.drawImage(ac,0,0,w,h);
+    }
+  }
+  // 화면에 보일 때만 그리기(홈 칸 안에서 아래로 스크롤하면 쉼)
+  var vis=true;
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){vis=es[0].isIntersecting;if(vis&&!paused)v.play().catch(function(){});else v.pause();}).observe(cv);
+  requestAnimationFrame(frame);
+
+  // 모드 전환
+  var tabs=document.querySelectorAll('#tabs button'),label=document.getElementById('mode');
+  function setMode(mm){mode=mm;tabs.forEach(function(b){b.classList.toggle('on',b.dataset.m===mm);});label.textContent=T[mm];}
+  tabs.forEach(function(b){b.onclick=function(){setMode(b.dataset.m);};});
+  setMode('holo');
+  if(EMBED){var order=['holo','filter','mirror','grid','ana'],oi=0,fl=['none','sepia(1)','hue-rotate(160deg) saturate(1.6)'];
+    setInterval(function(){oi=(oi+1)%order.length;if(order[oi]==='filter')flt=fl[(oi/order.length*3|0)%3];setMode(order[oi]);},6000);
+    cv.addEventListener('click',function(){oi=(oi+1)%order.length;setMode(order[oi]);});}
+
+  // 도구
+  var paused=false,bPlay=document.getElementById('bPlay'),bSound=document.getElementById('bSound');
+  function syncBtns(){bPlay.textContent=paused?T.play:T.pause;bSound.textContent=v.muted?T.sOff:T.sOn;}
+  bPlay.onclick=function(){paused=!paused;paused?v.pause():v.play().catch(function(){});syncBtns();};
+  bSound.onclick=function(){v.muted=!v.muted;if(!v.muted)v.play().catch(function(){});syncBtns();};
+  document.getElementById('flt').onchange=function(e){flt=e.target.value;setMode('filter');};
+  function loadFile(f){if(!f||!/^video\//.test(f.type))return;if(own)URL.revokeObjectURL(own);own=URL.createObjectURL(f);v.removeAttribute('crossorigin');useSrc(own);}
+  document.getElementById('file').onchange=function(e){loadFile(e.target.files[0]);};
+  document.getElementById('bReset').onclick=function(){if(own){URL.revokeObjectURL(own);own=null;}useSrc(DEF);};
+  if(!EMBED){
+    addEventListener('dragover',function(e){e.preventDefault();document.body.classList.add('dragging');});
+    addEventListener('dragleave',function(e){if(e.target===document.getElementById('drop'))document.body.classList.remove('dragging');});
+    addEventListener('drop',function(e){e.preventDefault();document.body.classList.remove('dragging');loadFile(e.dataTransfer.files[0]);});
+  }
+  cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+  syncBtns();
+})();
+</script>
+<!-- 홈으로 돌아가기 단추 (홈 칸에 끼워 넣은 embed 화면에서는 숨김) -->
+<a id="goHome" href="./#film" translate="no" title="홈으로 돌아가기"><span aria-hidden="true">🏠</span><b>홈으로</b></a>
+<style>
+  #goHome{position:fixed;z-index:60;top:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:6px;
+    padding:7px 14px;border-radius:999px;background:rgba(10,17,32,.78);border:1px solid rgba(56,189,248,.55);color:#e0f2fe;
+    font:600 13px/1 system-ui,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;text-decoration:none;
+    box-shadow:0 0 14px rgba(56,189,248,.35);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+  #goHome:hover{background:rgba(14,116,144,.85);color:#fff}
+  #goHome span{font-size:16px}
+  @media(max-width:700px){#goHome{top:50%;left:auto;right:8px;transform:translateY(-50%);padding:9px}#goHome b{display:none}}
+</style>
+<script>
+(function(){
+  var a=document.getElementById('goHome'),q=location.search;
+  if(/[?&]embed\b/.test(q)){a.style.display='none';return;}
+  var m=/[?&]lang=(en|ko)\b/.exec(q),l=m?m[1]:null;
+  try{if(!l)l=localStorage.getItem('me_lang');}catch(e){}
+  if(l==='en'){a.lastChild.textContent='Home';a.title='Back to home';a.href='./?lang=en#film';}
+  else a.href='./?lang=ko#film';
+})();
+</script>
+</body>
+</html>
