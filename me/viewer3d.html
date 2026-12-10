@@ -22,6 +22,8 @@
   #file{display:none}
   #adm{display:none;align-items:center;gap:6px;border-left:1px solid var(--line);padding-left:8px}
   body.isadm #adm{display:flex}
+  #admIn{margin-left:auto;font-size:11.5px;color:var(--mute,#94a3b8);text-decoration:none;opacity:.7}#admIn:hover{opacity:1;text-decoration:underline}
+  body.isadm #admIn,body.embed #admIn{display:none}
   #adm b{color:#fbbf24;font-weight:700}
   #admMsg{font-size:11.5px;color:#a7f3d0}
   #badge{position:fixed;left:12px;top:58px;z-index:5;background:rgba(0,0,0,.55);border:1px solid #334;border-radius:999px;padding:4px 10px;font-size:11.5px;color:#cbd5e1}
@@ -58,7 +60,7 @@
   </select>
   <label class="btn" for="file">📂 내 영상 불러오기</label><input id="file" type="file" accept="video/*">
   <button id="bReset">↺ 기본 영상</button>
-  <span id="adm"><b id="admLbl">⭐ 관리자</b><select id="defSel" title="기본 영상"></select><button id="bSetDef">기본 영상으로 지정</button><span id="admMsg"></span></span>
+  <a id="admIn" href="admin.html" target="_blank" rel="noopener">🔑 관리자 로그인</a><span id="adm"><b id="admLbl">⭐ 관리자</b><select id="defSel" title="기본 영상"></select><button id="bSetDef">기본 영상으로 지정</button><span id="admMsg"></span></span>
 </div>
 <div id="mode"></div>
 <div id="drop">영상을 여기에 놓으세요</div>
@@ -76,13 +78,13 @@
     pause:'⏸ Pause',play:'▶ Play',sOn:'🔊 Sound off',sOff:'🔇 Sound on',load:'📂 Load my video',reset:'↺ Default video',drop:'Drop a video here',
     badgeDef:'Sample: A Little Shelter in the Forest · drag & drop or load your own video',badgeOwn:'Your video (plays only in this browser, not uploaded)',
     flt:['No filter','Grayscale','Sepia','Invert','Vivid','Neon','Blur'],aria:'Video multi-viewer screen',
-    intro:'A Little Shelter in the Forest',badgeDefT:'Default video: ',badgeTail:' · drag & drop or load your own video',adm:'⭐ Admin',setDef:'Set as default',saved:'✔ Saved — this is now everyone\'s default video',fail:'✖ Could not save (admin sign-in needed)'
+    intro:'A Little Shelter in the Forest',badgeDefT:'Default video: ',badgeTail:' · drag & drop or load your own video',adm:'⭐ Admin',setDef:'Set as default',admIn:'🔑 Admin sign-in',saved:'✔ Saved — this is now everyone\'s default video',fail:'✖ Could not save (admin sign-in needed)'
   }:{
     title:'3D 영상 멀티 뷰어 · 홀로그램 & 필터',holo:'4면 홀로그램',filter:'원본 / 필터',mirror:'4분할 미러',grid:'컬러 그리드',ana:'3D 애너글리프',
     pause:'⏸ 일시정지',play:'▶ 재생',sOn:'🔊 소리 끄기',sOff:'🔇 소리 켜기',load:'📂 내 영상 불러오기',reset:'↺ 기본 영상',drop:'영상을 여기에 놓으세요',
     badgeDef:'기본 영상: 숲속의 작은 쉼터 · 파일을 끌어다 놓거나 불러오세요',badgeOwn:'내 영상 (이 브라우저에서만 재생, 어디에도 올라가지 않음)',
     flt:['필터 없음','흑백','세피아','반전','선명하게','네온','흐리게'],aria:'영상 멀티 뷰어 화면',
-    intro:'숲속의 작은 쉼터',badgeDefT:'기본 영상: ',badgeTail:' · 파일을 끌어다 놓거나 불러오세요',adm:'⭐ 관리자',setDef:'기본 영상으로 지정',saved:'✔ 저장됨 — 모든 방문자의 기본 영상이 바뀌었습니다',fail:'✖ 저장 실패 (관리자 로그인 필요)'
+    intro:'숲속의 작은 쉼터',badgeDefT:'기본 영상: ',badgeTail:' · 파일을 끌어다 놓거나 불러오세요',adm:'⭐ 관리자',setDef:'기본 영상으로 지정',admIn:'🔑 관리자 로그인',saved:'✔ 저장됨 — 모든 방문자의 기본 영상이 바뀌었습니다',fail:'✖ 저장 실패 (관리자 로그인 필요)'
   };
   if(EN){var R=document.documentElement;R.lang='en';R.setAttribute('translate','no');R.classList.add('notranslate');
     var mt=document.createElement('meta');mt.name='google';mt.content='notranslate';document.head.appendChild(mt);}
@@ -91,7 +93,7 @@
   document.querySelectorAll('#flt option').forEach(function(o,i){o.textContent=T.flt[i];});
   document.querySelector('label[for=file]').textContent=T.load;
   document.getElementById('bReset').textContent=T.reset;
-  document.getElementById('admLbl').textContent=T.adm;document.getElementById('bSetDef').textContent=T.setDef;
+  document.getElementById('admLbl').textContent=T.adm;document.getElementById('bSetDef').textContent=T.setDef;document.getElementById('admIn').textContent=T.admIn;
   document.getElementById('drop').textContent=T.drop;
   document.getElementById('cv').setAttribute('aria-label',T.aria);
 
@@ -103,7 +105,7 @@
   function setBadge(){badge.textContent=own?T.badgeOwn:T.badgeDefT+defTitle+T.badgeTail;}
   function useSrc(src){if(/^blob:/.test(src))v.removeAttribute('crossorigin');else v.setAttribute('crossorigin','anonymous');v.src=src;v.load();v.play().catch(function(){});setBadge();}
   // 관리자가 지정한 기본 영상(Supabase me_settings: viewer_default = 홍보 영상 id)을 불러온다. 없거나 실패하면 소개 영상.
-  var C=window.OW_CONFIG||{},HD=function(t){return {apikey:C.key,Authorization:'Bearer '+(t||C.key)};};
+  var vidsReady=false,C=window.OW_CONFIG||{},HD=function(t){return {apikey:C.key,Authorization:'Bearer '+(t||C.key)};};
   var pub=function(p){return C.url+'/storage/v1/object/public/me-public/'+p.split('/').map(encodeURIComponent).join('/');};
   var vids=[];
   function getVids(){if(!C.url||!window.fetch)return Promise.resolve([]);
@@ -119,7 +121,7 @@
   var started=false,fallback=setTimeout(function(){if(!started){started=true;useSrc(DEF);}},2500);
   Promise.all([getVids(),getDefault()]).then(function(r){applyDef(r[1]);clearTimeout(fallback);
     if(!started){started=true;useSrc(DEF);}else if(!own&&v.src.indexOf(DEF)<0&&defId!=='intro')useSrc(DEF);
-    if(!EMBED)checkAdmin();});
+    vidsReady=true;if(!EMBED)checkAdmin();});
 
   // 캔버스 크기
   var W=0,H=0,DPR=1;
@@ -218,17 +220,28 @@
   cv.addEventListener('contextmenu',function(e){e.preventDefault();});
 
   // 관리자(본부 관리자)로 로그인해 있으면 '기본 영상으로 지정' 도구를 보여 준다
-  function tokens(){var o=[];
-    try{var t=JSON.parse(sessionStorage.getItem('me_lib_session')||'null');if(t&&t.tok&&t.exp>Date.now()/1000+60)o.push(t.tok);}catch(e){}
+  // 관리자 토큰: 자료실 로그인(sessionStorage) 또는 관리 페이지 로그인(localStorage sb-*-auth-token).
+  // 관리 페이지 로그인은 1시간 뒤 만료되므로, 만료됐으면 refresh_token 으로 새로 받아 다시 저장한다.
+  function refresh(k,s){return fetch(C.url+'/auth/v1/token?grant_type=refresh_token',{method:'POST',headers:{apikey:C.key,'Content-Type':'application/json'},body:JSON.stringify({refresh_token:s.refresh_token})})
+    .then(function(r){return r.ok?r.json():null;}).then(function(n){if(!n||!n.access_token)return null;
+      if(!n.expires_at)n.expires_at=Math.floor(Date.now()/1000)+(n.expires_in||3600);
+      try{var cur=JSON.parse(localStorage.getItem(k)||'null');if(cur&&cur.refresh_token===s.refresh_token)localStorage.setItem(k,JSON.stringify(n));}catch(e){}
+      return n.access_token;}).catch(function(){return null;});}
+  function tokens(){var o=[],now=Date.now()/1000;
+    try{var t=JSON.parse(sessionStorage.getItem('me_lib_session')||'null');if(t&&t.tok&&t.exp>now+60)o.push(t.tok);}catch(e){}
     try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!/^sb-.*-auth-token$/.test(k))continue;
-      var s=JSON.parse(localStorage.getItem(k)||'null');if(s&&s.access_token&&(!s.expires_at||s.expires_at>Date.now()/1000+30))o.push(s.access_token);}}catch(e){}
-    return o;}
-  var admTok=null,sel=document.getElementById('defSel'),msg=document.getElementById('admMsg');
-  function checkAdmin(){var toks=tokens();if(!toks.length||!C.url)return;
-    (function next(i){if(i>=toks.length)return;
+      var s=JSON.parse(localStorage.getItem(k)||'null');if(!s||!s.access_token)continue;
+      if(!s.expires_at||s.expires_at>now+30)o.push(s.access_token);else if(s.refresh_token)o.push(refresh(k,s));}}catch(e){}
+    return Promise.all(o).then(function(a){return a.filter(Boolean);});}
+  var admTok=null,checking=false,sel=document.getElementById('defSel'),msg=document.getElementById('admMsg');
+  function checkAdmin(){if(admTok||checking||!vidsReady||!C.url)return;checking=true;
+    tokens().then(function(toks){
+    (function next(i){if(i>=toks.length){checking=false;return;}
       fetch(C.url+'/rest/v1/rpc/ow_is_hq_admin',{method:'POST',headers:Object.assign({'Content-Type':'application/json'},HD(toks[i])),body:'{}'})
-        .then(function(r){return r.ok?r.json():false;}).then(function(ok){if(ok!==true)return next(i+1);admTok=toks[i];showAdm();})
-        .catch(function(){next(i+1);});})(0);}
+        .then(function(r){return r.ok?r.json():false;}).then(function(ok){if(ok!==true)return next(i+1);checking=false;admTok=toks[i];showAdm();})
+        .catch(function(){next(i+1);});})(0);});}
+  // 다른 탭에서 관리자로 로그인하고 돌아오면 다시 확인
+  if(!EMBED){window.addEventListener('focus',checkAdmin);document.addEventListener('visibilitychange',function(){if(!document.hidden)checkAdmin();});}
   function opt(val,txt){var o=document.createElement('option');o.value=val;o.textContent=txt;return o;}
   function showAdm(){document.body.classList.add('isadm');sel.innerHTML='';
     sel.appendChild(opt('intro',T.intro));vids.forEach(function(x){sel.appendChild(opt(x.id,x.title||x.id));});sel.value=defId;}
