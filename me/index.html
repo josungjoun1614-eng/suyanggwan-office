@@ -32,7 +32,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 <meta name="apple-mobile-web-app-title" content="베뢰아아카데미">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612071800">
+<link rel="stylesheet" href="style.css?v=202612101000">
 </head>
 <body>
 <div class="wco" aria-hidden="true"><span data-en="Berea Academy House · Sungrak Church Retreat Centers">베뢰아아카데미하우스 · 성락교회 수양관</span></div>
@@ -120,7 +120,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
     <div class="wrap split">
       <h2 data-en="Film">영상</h2>
       <figure class="filmbox">
-        <span class="filmframe"><video id="introVid" src="intro.mp4?v=1" poster="intro.jpg?v=1" data-en-src="intro_en.mp4?v=2" data-en-poster="intro_en.jpg?v=2" controls playsinline muted loop preload="none" aria-label="숲속의 작은 쉼터 영상" data-en-label="A Little Shelter in the Forest – video"></video></span>
+        <span class="filmframe"><video id="introVid" src="intro.mp4?v=1" poster="intro.jpg?v=1" data-en-src="intro_en.mp4?v=2" data-en-poster="intro_en.jpg?v=2" controls controlslist="nodownload noremoteplayback" disablepictureinpicture playsinline muted loop preload="none" aria-label="숲속의 작은 쉼터 영상" data-en-label="A Little Shelter in the Forest – video"></video></span>
         <figcaption><span data-en="A Little Shelter in the Forest">숲속의 작은 쉼터</span> <span class="note" data-en="· Plays silently when on screen. Turn on sound with the 🔊 button below the video.">· 화면에 보이면 소리 없이 재생됩니다. 🔊 소리는 영상 아래 버튼으로 켜세요.</span></figcaption>
       </figure>
     </div>
@@ -195,6 +195,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
     <button type="button" class="lbn prev" id="lbPrev" aria-label="이전 사진">‹</button>
     <button type="button" class="lbn next" id="lbNext" aria-label="다음 사진">›</button>
     <span class="lbc num" id="lbCount"></span>
+    <a class="lbd adm" id="lbDl" href="#" download data-en="⬇ Download">⬇ 내려받기</a>
     <button type="button" class="lbp" id="lbPlay" aria-pressed="true" hidden data-en="❚❚ Pause">❚❚ 일시정지</button>
     <button type="button" class="lbs" id="lbSnd" aria-pressed="true">🔊 음악</button>
     <span class="lbbar" id="lbBar" hidden><i></i></span>
@@ -242,7 +243,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 
 <script src="../config.js?v=202612070400"></script>
 <script src="site.js?v=202612070400"></script>
-<script src="main.js?v=202612081200"></script>
+<script src="main.js?v=202612101000"></script>
 <script src="chip.js?v=202612071300"></script>
 <script src="net.js?v=202612071700"></script>
 <script src="space.js?v=202612070400"></script>
