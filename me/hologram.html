@@ -566,9 +566,30 @@
     // 홈페이지에 끼워 넣을 때(?embed): 설정창을 접어 홀로그램만 보이게
     if (EMBED) {
       document.getElementById('btn-toggle-ui').click();
-      if (new URLSearchParams(location.search).get('lang') === 'en') btnShowUi.textContent = 'Settings';
-      else btnShowUi.textContent = '설정';
+      btnShowUi.textContent = '설정';
     }
+    // 영어 화면(?lang=en 또는 홈에서 EN 선택)이면 글자를 영어로
+    (function () {
+      var q = /[?&]lang=(en|ko)\b/.exec(location.search), l = q ? q[1] : null;
+      try { if (!l) l = localStorage.getItem('me_lang'); } catch (e) {}
+      if (l !== 'en') return;
+      var D = {
+        '성락교회 4D 홀로그램 뷰어': 'Sungrak Church 4D Hologram Viewer',
+        '성락교회 4D 홀로그램': 'Sungrak Church 4D Hologram',
+        '고해상도 WebGL · 드래그하여 360° 회전': 'High-res WebGL · Drag to rotate 360°',
+        '3D/4D 입체 뷰': '3D/4D View', '피라미드 4면 모드': 'Pyramid 4-Side Mode',
+        'UI 숨김': 'Hide UI', 'UI 보이기': 'Show UI', '컨트롤 숨기기': 'Hide controls', '설정': 'Settings',
+        '홀로그램 설정': 'Hologram Settings', '초기화': 'Reset', '발광 컬러 모드': 'Glow color',
+        '원본 발광': 'Original', '사이언': 'Cyan', '골드': 'Gold',
+        '회전 속도 (시간 축)': 'Rotation speed (time axis)', '입체 깊이 (레이어 간격)': 'Depth (layer spacing)',
+        '발광 & 파동 강도': 'Glow & wave strength', '공간 입자': 'Particles', '투사 링': 'Rings', '호흡 파동': 'Pulse'
+      };
+      document.documentElement.lang = 'en';
+      document.title = D[document.title.trim()] || document.title;
+      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), n;
+      while ((n = w.nextNode())) { var k = n.nodeValue.trim(); if (D[k]) n.nodeValue = n.nodeValue.replace(k, D[k]); }
+      document.querySelectorAll('[title]').forEach(function (el) { var t = el.getAttribute('title'); if (D[t]) el.setAttribute('title', D[t]); });
+    })();
   </script>
 </body>
 </html>
