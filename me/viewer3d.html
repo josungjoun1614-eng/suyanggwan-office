@@ -33,6 +33,14 @@
   body.embed #tools, body.embed #tabs, body.embed #badge{display:none}
   #mode{display:none;position:fixed;left:10px;bottom:8px;z-index:5;font-size:12px;color:#e2e8f5;background:rgba(15,23,42,.7);border:1px solid #334155;border-radius:6px;padding:3px 8px;pointer-events:none}
   body.embed #mode{display:block}
+  /* 도구 내리기(접기): 접으면 '올리기' 단추만 남고 위 탭·아래 도구는 숨김 */
+  #bFold{flex-basis:100%;color:#a5f3fc!important;font-weight:600!important;font-size:12px!important;padding:4px 10px!important}
+  #bFold .chev{display:inline-block;transition:transform .25s ease;margin-right:4px}
+  body.folded #tools>*:not(#bFold){display:none!important}
+  body.folded #tabs, body.folded #badge{display:none}
+  body.folded #tools{padding:3px 6px}
+  body.folded #bFold{flex-basis:auto}
+  body.folded #bFold .chev{transform:rotate(180deg)}
   @media(max-width:700px){#tabs{top:10px}#badge{display:none}.bar button,.bar select,.bar label.btn{padding:6px 8px;font-size:12px}}
 </style>
 </head>
@@ -47,6 +55,7 @@
   <button data-m="ana">3D 애너글리프</button>
 </div>
 <div id="tools" class="bar">
+  <button id="bFold" type="button" aria-expanded="true"><span class="chev">▼</span><span id="foldLbl">내리기</span></button>
   <button id="bPlay">⏸ 일시정지</button>
   <button id="bSound">🔇 소리 켜기</button>
   <select id="flt" title="필터">
@@ -95,6 +104,16 @@
   document.getElementById('bReset').textContent=T.reset;
   document.getElementById('admLbl').textContent=T.adm;document.getElementById('bSetDef').textContent=T.setDef;document.getElementById('admIn').textContent=T.admIn;
   document.getElementById('drop').textContent=T.drop;
+  // 도구 내리기 / 올리기 (상태 기억)
+  (function(){
+    var B=document.getElementById('bFold'),Lb=document.getElementById('foldLbl');
+    function set(f){document.body.classList.toggle('folded',f);B.setAttribute('aria-expanded',String(!f));
+      Lb.textContent=f?(EN?'Show controls':'올리기'):(EN?'Hide controls':'내리기');
+      try{localStorage.setItem('viewer3d_folded',f?'1':'0');}catch(e){}}
+    B.onclick=function(){set(!document.body.classList.contains('folded'));};
+    var f=false;try{f=localStorage.getItem('viewer3d_folded')==='1';}catch(e){}
+    set(f);
+  })();
   document.getElementById('cv').setAttribute('aria-label',T.aria);
 
   var cv=document.getElementById('cv'),cx=cv.getContext('2d'),v=document.getElementById('vid');
