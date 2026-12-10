@@ -14,6 +14,24 @@
   };
   var tr = function (k) { return EN && DICT[k] || k; };
   window.ME_TR = tr;
+  // 사진·영상 내려받기는 관리자만. 일반 방문자는 길게 누르기·오른쪽 클릭 저장, 영상 메뉴의 다운로드를 막는다.
+  var ADM = false;
+  var dlUrl = function (u, name) { // Supabase 공개 파일은 ?download= 를 붙여야 내려받기로 열린다
+    u = safeUrl(u); if (!/\/storage\/v1\/object\/public\//.test(u)) return u;
+    return u + (u.indexOf("?") < 0 ? "?" : "&") + "download=" + encodeURIComponent(name || "");
+  };
+  var noSave = function (e) { if (!ADM && e.target.closest && e.target.closest("img, video, .lb figure")) e.preventDefault(); };
+  document.addEventListener("contextmenu", noSave);
+  document.addEventListener("dragstart", noSave);
+  var setAdm = function (on) {
+    if (ADM === on) return; ADM = on;
+    document.body.classList.toggle("isadm", on);
+    document.querySelectorAll("video[controls]").forEach(function (v) {
+      if (on) { v.removeAttribute("controlslist"); v.disablePictureInPicture = false; }
+      else { v.setAttribute("controlslist", "nodownload noremoteplayback"); v.disablePictureInPicture = true; }
+    });
+    if (typeof vidsNow !== "undefined" && vidsNow.length) setVids(vidsNow);
+  };
   if (EN) document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.getAttribute("data-en"); });
   // 영어 화면에서는 영어 자막·내레이션 영상으로 바꾼다 (data-en-src / data-en-poster)
   if (EN) document.querySelectorAll("video[data-en-src]").forEach(function (v) {
@@ -187,7 +205,7 @@
     var id = ytId(v.youtube);
     if (id) return '<button type="button" class="vplay" data-yt="' + id + '" aria-label="' + esc(v.title) + L(" 재생", " – play") + '">' +
       '<img src="https://i.ytimg.com/vi/' + id + '/hqdefault.jpg" alt="" loading="lazy"><span class="vbtn" aria-hidden="true"></span></button>';
-    if (v.file) return '<video controls preload="metadata" playsinline src="' + esc(safeUrl(v.file)) + '"></video>';
+    if (v.file) return '<video controls' + (ADM ? "" : ' controlslist="nodownload noremoteplayback" disablepictureinpicture') + ' preload="metadata" playsinline src="' + esc(safeUrl(v.file)) + '"></video>';
     return '<div class="vnone">' + todo(L("영상 준비 중", "Video coming soon")) + "</div>";
   };
   var VID = albums({ sec: "videos", head: "vidHead", list: "vidList", other: "기타 영상", folder: "홍보 영상", unit: "개", what: "영상", unitEn: "videos", unitEn1: "video", whatEn: "videos", grid: "vgrid",
@@ -200,9 +218,10 @@
     item: function (v) {
       return '<article class="vcard"><div class="vmedia">' + vidMedia(v) + "</div><div class=\"vbody\">" +
         (v.date ? '<p class="region">' + esc(v.date) + "</p>" : "") +
-        "<h3>" + esc(v.title) + "</h3>" + (v.desc ? '<p class="desc">' + esc(v.desc) + "</p>" : "") + "</div></article>";
+        "<h3>" + esc(v.title) + "</h3>" + (v.desc ? '<p class="desc">' + esc(v.desc) + "</p>" : "") +
+        (v.file ? '<a class="dl adm" href="' + esc(dlUrl(v.file, v.name || v.title + ".mp4")) + '" download="' + esc(v.name || "") + '">' + L("⬇ 내려받기 (관리자)", "⬇ Download (admin)") + "</a>" : "") + "</div></article>";
     } });
-  var setVids = VID.set;
+  var vidsNow = [], setVids = function (l) { vidsNow = l; VID.set(l); };
   $("vidList").addEventListener("click", function (e) {
     var b = e.target.closest(".vplay"); if (!b) return;
     var f = document.createElement("iframe");
@@ -274,6 +293,7 @@
     var p = shown[at];
     clearTimeout(tmr);
     $("lbImg").src = safeUrl(p.src); $("lbImg").alt = p.title || "";
+    $("lbDl").href = ADM ? dlUrl(p.src, (p.title || "photo") + ".jpg") : "#";
     if (shown.length > 1) { var nx = new Image(); nx.src = safeUrl(shown[(at + 1) % shown.length].src); } // 다음 사진 미리 받기
     $("lbTitle").textContent = p.title || "";
     $("lbMeta").textContent = [tr(p.cat), p.date].filter(Boolean).join(" · ");
@@ -468,7 +488,7 @@
   // 수양관 계정이나 비로그인은 목록·파일 모두 받을 수 없다.
   function libLoad() {
     var toks = adminTokens();
-    libAdmin = false; libMsg = "";
+    libAdmin = false; libMsg = ""; setAdm(false);
     if (!toks.length || !CF.url || !window.fetch) { setLib(baseLib); return; }
     var H = function (t) { return { headers: { apikey: CF.key, Authorization: "Bearer " + t } }; };
     (function next(i) {
@@ -480,6 +500,7 @@
         .then(function (r) { return r.ok ? r.json() : false; })
         .then(function (ok) {
           if (ok !== true) return next(i + 1);
+          setAdm(true);
           return fetch(CF.url + "/rest/v1/me_posts?select=*&kind=eq.file&order=date.desc", H(toks[i]))
             .then(function (r) { return r.ok ? r.json() : []; })
             .then(function (rows) {
