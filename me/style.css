@@ -42,7 +42,7 @@ canvas.space{position:absolute;inset:0;width:100%;height:100%;z-index:-1;display
 .spacebox .stats span{color:#c9c4dc}
 .hero .lead{color:#c9c4dc}
 .hero h1,.hero .lead{text-shadow:0 2px 24px rgba(5,6,15,.8)}
-.hero .btn:not(.pri){border-color:rgba(255,255,255,.35);background:rgba(5,6,15,.35);backdrop-filter:blur(4px)}
+.hero .btn:not(.pri){border-color:rgba(255,255,255,.35);background:transparent;text-shadow:0 1px 3px rgba(0,0,0,.6),0 0 8px rgba(0,0,0,.35)}
 .hero .btn:not(.pri):hover{border-color:#fff}
 .eyebrow{font:800 14px/1 "Sofia Sans Condensed",sans-serif;letter-spacing:.2em;color:var(--acc);margin-bottom:18px}
 .hero h1{font-size:clamp(40px,8vw,88px);font-weight:800}
