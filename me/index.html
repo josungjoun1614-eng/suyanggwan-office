@@ -32,7 +32,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 <meta name="apple-mobile-web-app-title" content="베뢰아아카데미">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612101000">
+<link rel="stylesheet" href="style.css?v=202612101500">
 </head>
 <body>
 <div class="wco" aria-hidden="true"><span data-en="Berea Academy House · Sungrak Church Retreat Centers">베뢰아아카데미하우스 · 성락교회 수양관</span></div>
@@ -117,12 +117,18 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
   </section>
 
   <section id="film" class="sec film">
-    <div class="wrap split">
+    <div class="wrap">
       <h2 data-en="Film">영상</h2>
-      <figure class="filmbox">
+      <div class="duo">
+        <figure class="filmbox"><h3 class="duoh"><b class="duonum">1</b><span data-en="Intro Film">소개 영상</span></h3>
         <span class="filmframe"><video id="introVid" src="intro.mp4?v=1" poster="intro.jpg?v=1" data-en-src="intro_en.mp4?v=2" data-en-poster="intro_en.jpg?v=2" controls controlslist="nodownload noremoteplayback" disablepictureinpicture playsinline muted loop preload="none" aria-label="숲속의 작은 쉼터 영상" data-en-label="A Little Shelter in the Forest – video"></video></span>
         <figcaption><span data-en="A Little Shelter in the Forest">숲속의 작은 쉼터</span> <span class="note" data-en="· Plays silently when on screen. Turn on sound with the 🔊 button below the video.">· 화면에 보이면 소리 없이 재생됩니다. 🔊 소리는 영상 아래 버튼으로 켜세요.</span></figcaption>
       </figure>
+        <figure class="filmbox"><h3 class="duoh"><b class="duonum">2</b><span data-en="4D Hologram">4D 홀로그램</span></h3>
+        <span class="filmframe"><iframe class="holo" src="hologram.html?embed=1" data-en-src="hologram.html?embed=1&amp;lang=en" loading="lazy" title="성락교회 4D 홀로그램" data-en-label="Sungrak Church 4D hologram" allow="fullscreen"></iframe></span>
+        <figcaption><span data-en="Sungrak Church 4D Hologram">성락교회 4D 홀로그램</span> <span class="note" data-en="· Drag to rotate 360°. Tap Settings for colors and pyramid mode. ">· 드래그하면 360° 돌아갑니다. ‘설정’에서 색상·피라미드 4면 모드를 바꿀 수 있어요. </span><a class="note" href="hologram.html" target="_blank" rel="noopener" data-en="Open large ↗">크게 보기 ↗</a></figcaption>
+      </figure>
+      </div>
     </div>
   </section>
 
@@ -243,7 +249,7 @@ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js",{scope:
 
 <script src="../config.js?v=202612070400"></script>
 <script src="site.js?v=202612070400"></script>
-<script src="main.js?v=202612101000"></script>
+<script src="main.js?v=202612101500"></script>
 <script src="chip.js?v=202612071300"></script>
 <script src="net.js?v=202612071700"></script>
 <script src="space.js?v=202612070400"></script>
