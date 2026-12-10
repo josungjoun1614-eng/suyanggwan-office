@@ -566,7 +566,7 @@
     // 홈페이지에 끼워 넣을 때(?embed): 설정창을 접어 홀로그램만 보이게
     if (EMBED) {
       document.getElementById('btn-toggle-ui').click();
-      btnShowUi.textContent = '설정';
+      btnShowUi.style.display = 'none'; // 홈 칸에서는 '설정' 단추도 숨김 (크게 보기에서 설정)
     }
     // 영어 화면(?lang=en 또는 홈에서 EN 선택)이면 글자를 영어로
     (function () {
