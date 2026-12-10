@@ -39,6 +39,18 @@
   #VRButton{bottom:70px!important}
   /* 홈페이지에 끼워 넣을 때(?embed=1): 패널을 숨기고 3D만 */
   body.embed #left, body.embed #right, body.embed #stats, body.embed #VRButton{display:none!important}
+  /* 설정창 내리기(접기) */
+  #left,#right,#stats{z-index:5}
+  #leftHead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px;cursor:pointer}
+  #bFold{flex:none;display:inline-flex;align-items:center;gap:4px;padding:3px 9px;font-size:11.5px;font-weight:600;
+    color:#a5f3fc;background:rgba(34,211,238,.12);border:1px solid rgba(34,211,238,.4)}
+  #bFold .chev{display:inline-block;transition:transform .25s ease}
+  #leftBody{overflow:hidden}
+  #left.folded{overflow:hidden}
+  #left.folded #leftBody, #left.folded .sub{display:none}
+  #left.folded #bFold .chev{transform:rotate(180deg)}
+  body.folded #stats{display:none}
+  @media(max-width:700px){#left{width:auto;right:12px}#left.folded{right:auto;max-width:calc(100% - 24px)}}
   #embedHint{display:none;position:fixed;left:10px;bottom:8px;font-size:12px;color:#cbd5e1;background:rgba(15,23,42,.7);border:1px solid #334155;border-radius:6px;padding:3px 8px;pointer-events:none}
   body.embed #embedHint{display:block}
 </style>
@@ -69,7 +81,7 @@
     "센터 보안시설 데이터통신 3D · 지하 B1~B6":"Center Security Data Network 3D · Basement B1–B6",
     "「센터보안시설불록도」 기반 · 드래그 회전 / 휠 확대 / 우클릭 이동 · 장비 클릭 시 상세":"Based on the center security block diagram · Drag to rotate / wheel to zoom / right-drag to pan · Click a device for details",
     "드래그로 회전 · 크게 보기에서 전체 기능":"Drag to rotate · Open large for all features",
-    "범례":"Legend","트래픽 표시":"Traffic","층 보기":"Floors","장애 시뮬레이션 (단선)":"Fault simulation (cable cut)","이벤트 로그":"Event log",
+    "내리기":"Hide","올리기":"Show","범례":"Legend","트래픽 표시":"Traffic","층 보기":"Floors","장애 시뮬레이션 (단선)":"Fault simulation (cable cut)","이벤트 로그":"Event log",
     "광 백본 SC 8코어 (통신실 ↔ 우측)":"Fiber backbone SC 8-core (comms room ↔ right side)",
     "CAT6 (PoE/데이터)":"CAT6 (PoE/data)","전원케이블 (DC12V 출입통제)":"Power cable (DC12V access control)",
     "릴레이 제어선 (IO → 전원공급기)":"Relay control line (IO → power supply)",
@@ -129,8 +141,9 @@
 <div id="embedHint">드래그로 회전 · 크게 보기에서 전체 기능</div>
 
 <div id="left" class="panel">
-  <h1>센터 보안시설 데이터통신 3D · 지하 B1~B6</h1>
+  <div id="leftHead"><h1>센터 보안시설 데이터통신 3D · 지하 B1~B6</h1><button id="bFold" type="button" aria-expanded="true"><span class="chev">▼</span><span id="foldLbl">내리기</span></button></div>
   <div class="sub">「센터보안시설불록도」 기반 · 드래그 회전 / 휠 확대 / 우클릭 이동 · 장비 클릭 시 상세</div>
+  <div id="leftBody">
 
   <h2>범례</h2>
   <div class="lg"><span class="sw" style="background:var(--fiber)"></span>광 백본 SC 8코어 (통신실 ↔ 우측)</div>
@@ -157,7 +170,25 @@
 
   <h2>이벤트 로그</h2>
   <div id="log"></div>
+  </div><!-- /leftBody -->
 </div>
+<script>
+/* 설정창 내리기 / 올리기 — 접으면 제목 줄만 남고 아래 통계 막대도 숨김, 상태는 기억 */
+(function(){
+  var L=document.getElementById("left"),B=document.getElementById("bFold"),T=document.getElementById("foldLbl");
+  function set(f){
+    L.classList.toggle("folded",f);document.body.classList.toggle("folded",f);
+    B.setAttribute("aria-expanded",String(!f));
+    var en=document.documentElement.lang==="en";
+    T.textContent=f?(en?"Show":"올리기"):(en?"Hide":"내리기");
+    try{localStorage.setItem("sec3d_folded",f?"1":"0");}catch(e){}
+  }
+  B.addEventListener("click",function(e){e.stopPropagation();set(!L.classList.contains("folded"));});
+  document.getElementById("leftHead").addEventListener("click",function(){B.click();});
+  var f=false;try{f=localStorage.getItem("sec3d_folded")==="1";}catch(e){}
+  set(f);
+})();
+</script>
 
 <div id="right" class="panel">
   <div style="display:flex;justify-content:space-between;align-items:center"><h1 id="dName"></h1><button id="dClose">✕</button></div>
