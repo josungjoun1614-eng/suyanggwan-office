@@ -9,8 +9,8 @@
 <meta name="theme-color" content="#ff4a1c">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=202612062300">
-<link rel="stylesheet" href="admin.css?v=202612062300">
+<link rel="stylesheet" href="style.css?v=202612101930">
+<link rel="stylesheet" href="admin.css?v=202612101930">
 </head>
 <body>
 <header class="top">
@@ -35,7 +35,7 @@
   </div>
 </header>
 
-<main class="wrap adm">
+<main class="wrap admpage">
   <!-- 로그인 -->
   <section id="login" hidden>
     <h1>관리자 로그인</h1>
@@ -53,7 +53,7 @@
     <div class="tabs" role="tablist">
       <button type="button" role="tab" data-k="video" aria-selected="true">홍보 영상</button>
       <button type="button" role="tab" data-k="photo" aria-selected="false">사진 전시실</button>
-      <button type="button" role="tab" data-k="file" aria-selected="false">자료실</button>
+      <button type="button" role="tab" data-k="file" aria-selected="false">🔒 관리자 자료</button>
       <button type="button" role="tab" data-k="photo" data-q aria-selected="false">📂 수양관 사진 올리기</button>
     </div>
 
@@ -112,7 +112,7 @@
         <p class="note" id="curFile"></p>
       </fieldset>
 
-      <p class="warn">여기 올린 글과 파일은 홈페이지에서 누구나 보고 내려받을 수 있습니다.</p>
+      <p class="warn" id="pwarn">여기 올린 글과 파일은 홈페이지에서 누구나 보고 내려받을 수 있습니다.</p>
       <p class="err" id="perr" role="alert"></p>
       <div class="prog" id="prog" hidden><span></span></div>
       <div class="btns">
@@ -143,8 +143,8 @@
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="../config.js?v=202612062300"></script>
-<script src="site.js?v=202612062300"></script>
-<script src="admin.js?v=202612062300"></script>
+<script src="../config.js?v=202612101930"></script>
+<script src="site.js?v=202612101930"></script>
+<script src="admin.js?v=202612101930"></script>
 </body>
 </html>
