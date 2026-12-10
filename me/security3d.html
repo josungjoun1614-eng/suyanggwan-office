@@ -50,7 +50,10 @@
   var q=/[?&]lang=(en|ko)\b/.exec(location.search),l=q?q[1]:null;
   try{if(!l)l=localStorage.getItem("me_lang");}catch(e){}
   if(l!=="en")return;
-  document.documentElement.lang="en";
+  var R=document.documentElement;R.lang="en";
+  /* 브라우저 자동 번역(영어→한국어)과 서로 되바꾸며 멈추지 않도록 번역 끄기 */
+  R.setAttribute("translate","no");R.classList.add("notranslate");
+  var mt=document.createElement("meta");mt.name="google";mt.content="notranslate";document.head.appendChild(mt);
   document.title="Center Security Facility (6 Basement Levels) Network — 3D/VR Data Simulation";
   var RX=[
     [/시뮬레이션 시작 — 카메라 (\d+)대, 인터폰 (\d+)대, EM락 (\d+)개/g,"Simulation started — $1 cameras, $2 intercoms, $3 EM locks"],
@@ -105,14 +108,19 @@
     for(var j=0;j<K.length&&H.test(s);j++)if(s.indexOf(K[j])>=0)s=s.split(K[j]).join(D[K[j]]);
     return s;
   }
+  var seen=new WeakMap(),win=0,cnt=0;
   function walk(n){
-    if(n.nodeType===3){var t=tr(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t;return;}
+    if(n.nodeType===3){
+      if(!H.test(n.nodeValue))return;
+      var c=seen.get(n)||0;if(c>4)return;   /* 같은 글자를 계속 되바꾸는 경우(다른 번역기 등) 멈춤 방지 */
+      var now=Date.now();if(now-win>1000){win=now;cnt=0;}if(++cnt>400)return;   /* 1초에 400번 넘으면 잠시 쉼 */
+      var t=tr(n.nodeValue);if(t!==n.nodeValue){seen.set(n,c+1);n.nodeValue=t;}return;}
     if(n.nodeType!==1||n.tagName==="SCRIPT"||n.tagName==="STYLE")return;
     for(var c=n.firstChild;c;c=c.nextSibling)walk(c);
   }
   new MutationObserver(function(ms){ms.forEach(function(m){
-    if(m.type==="characterData")walk(m.target);else m.addedNodes.forEach(walk);
-  })}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+    if(m.type==="characterData")walk(m.target);else for(var i=0;i<m.addedNodes.length;i++)walk(m.addedNodes[i]);
+  })}).observe(document.body||document.documentElement,{childList:true,subtree:true,characterData:true});
   document.addEventListener("DOMContentLoaded",function(){walk(document.body)});
 })();
 </script>
