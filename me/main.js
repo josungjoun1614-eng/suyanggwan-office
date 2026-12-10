@@ -34,6 +34,7 @@
   };
   if (EN) document.querySelectorAll("[data-en]").forEach(function (el) { el.textContent = el.getAttribute("data-en"); });
   // 영어 화면에서는 영어 자막·내레이션 영상으로 바꾼다 (data-en-src / data-en-poster)
+  if (EN) document.querySelectorAll("a[data-en-href]").forEach(function (a) { a.href = a.getAttribute("data-en-href"); });
   if (EN) document.querySelectorAll("iframe[data-en-src]").forEach(function (f) { f.src = f.getAttribute("data-en-src"); });
   if (EN) document.querySelectorAll("video[data-en-src]").forEach(function (v) {
     if (v.getAttribute("data-en-poster")) v.poster = v.getAttribute("data-en-poster");

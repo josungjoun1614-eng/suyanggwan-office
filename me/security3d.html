@@ -44,6 +44,78 @@
 </style>
 </head>
 <body>
+<script>
+/* 영어 화면(?lang=en 또는 홈에서 EN 선택)일 때 이 페이지의 한글 문구를 영어로 바꾼다 */
+(function(){
+  var q=/[?&]lang=(en|ko)\b/.exec(location.search),l=q?q[1]:null;
+  try{if(!l)l=localStorage.getItem("me_lang");}catch(e){}
+  if(l!=="en")return;
+  document.documentElement.lang="en";
+  document.title="Center Security Facility (6 Basement Levels) Network — 3D/VR Data Simulation";
+  var RX=[
+    [/시뮬레이션 시작 — 카메라 (\d+)대, 인터폰 (\d+)대, EM락 (\d+)개/g,"Simulation started — $1 cameras, $2 intercoms, $3 EM locks"],
+    [/EM락 (\d+)개 해제\(3\.5초\)/g,"$1 EM lock(s) released (3.5 s)"],
+    [/(\d+)개 EM락/g,"$1 EM locks"],
+    [/개방 명령 유실 → (.+?) 도달 불가/g,"Open command lost → $1 unreachable"],
+    [/지하(\d+)층/g,"B$1"],
+    [/(\d+)시 (\d+)분 (\d+)초/g,function(m,h,mi,se){return h+":"+("0"+mi).slice(-2)+":"+("0"+se).slice(-2)}],
+    [/(\d+)포트/g,"$1-port"],
+    [/(\d+)대/g,"$1"]
+  ];
+  var D={
+    "센터 보안시설 데이터통신 3D · 지하 B1~B6":"Center Security Data Network 3D · Basement B1–B6",
+    "「센터보안시설불록도」 기반 · 드래그 회전 / 휠 확대 / 우클릭 이동 · 장비 클릭 시 상세":"Based on the center security block diagram · Drag to rotate / wheel to zoom / right-drag to pan · Click a device for details",
+    "드래그로 회전 · 크게 보기에서 전체 기능":"Drag to rotate · Open large for all features",
+    "범례":"Legend","트래픽 표시":"Traffic","층 보기":"Floors","장애 시뮬레이션 (단선)":"Fault simulation (cable cut)","이벤트 로그":"Event log",
+    "광 백본 SC 8코어 (통신실 ↔ 우측)":"Fiber backbone SC 8-core (comms room ↔ right side)",
+    "CAT6 (PoE/데이터)":"CAT6 (PoE/data)","전원케이블 (DC12V 출입통제)":"Power cable (DC12V access control)",
+    "릴레이 제어선 (IO → 전원공급기)":"Relay control line (IO → power supply)",
+    "출입 이벤트 / 문 개방 명령":"Access event / door-open command","장비 상태 하트비트":"Device status heartbeat",
+    "CCTV 영상 스트림":"CCTV video stream","장비 하트비트":"Device heartbeat","전원 흐름 표시":"Show power flow",
+    "출입 이벤트 자동 발생":"Auto access events","출입 이벤트 1회 발생":"Trigger one access event",
+    "단선 발생":"Cut cable","전체 복구":"Restore all",
+    "전송 중 패킷":"Packets in transit","수신 완료":"Delivered","광 백본 부하(추정 Mbps)":"Fiber backbone load (est. Mbps)","통신 두절 장비":"Offline devices",
+    "출입 인증 요청 → NVR/관제":"access auth request → NVR/monitoring","릴레이 동작":"relay fired","전체 링크 복구":"All links restored",
+    "인증 승인 — 개방 명령":"Auth approved — open command","NVR 응답 수신":"NVR reply received","NVR 패킷 유실":"NVR packet lost",
+    "인증 요청 유실 (경로 단선)":"auth request lost (path cut)",
+    "이 장비 → NVR 패킷 전송":"Send packet: this device → NVR","NVR까지 통신 경로":"Path to NVR",
+    "모델/사양":"Model/spec","공급 대상":"Supplies","H.265 약 4Mbps (추정)":"H.265 approx. 4 Mbps (est.)","제어 도어":"Controlled doors",
+    "통신 상태":"Link status","정상 (NVR 도달 가능)":"OK (NVR reachable)","통신 두절":"Offline","개방 중":"Open","잠김":"Locked",
+    "0 (단선)":"0 (cut)","✖단선":"✖Cut",
+    "CIE-H10G 이더넷 IO (도어 릴레이)":"CIE-H10G Ethernet IO (door relay)","EM 락 (전자석 도어락)":"EM lock (electromagnetic door lock)",
+    "IP 돔/PTZ (PoE)":"IP dome/PTZ (PoE)","6포트 PoE (무설정형)":"6-port PoE (unmanaged)","16포트 PoE 스위치":"16-port PoE switch",
+    "5포트 스위치":"5-port switch","영상 저장·관제 (16채널)":"Video recording & monitoring (16 ch)",
+    "외부망/무선 백업 (도면 아이콘 기준)":"External / wireless backup (per drawing icon)",
+    "출입통제 전원 공급원":"Access-control power source","출입통제 전원공급기":"Access-control power supply",
+    "광분배함 (FDF)":"Fiber distribution frame (FDF)","광분배함":"FDF","코어 광스위치":"core fiber switch","광 스위치/컨버터":"fiber switch/converter",
+    "광 스위치":"fiber switch","광스위치":"fiber switch","SC8코어":"SC 8-core","SC 8코어":"SC 8-core",
+    "층간 수직 배선":"Inter-floor vertical cabling","라이저 단자함":"Riser terminal box","라이저 분기점":"Riser junction","전원 라이저":"power riser",
+    "층 단자함":"floor terminal box","층 PoE 스위치":"floor PoE switch","단자함":"terminal box","라이저":"riser","업링크":"uplink","집선":"aggregation",
+    "지표면 (GL ±0)":"Ground level (GL ±0)","무선 게이트웨이":"Wireless gateway","보조 허브":"Auxiliary hub","분전반":"Distribution panel",
+    "전원케이블":"Power cable","전원공급기":"power supply","출입 인터폰":"access intercom","출입문":"Door","출입 이벤트":"Access event",
+    "IO 컨트롤러":"IO controller","PTZ 카메라":"PTZ camera","PoE 스위치":"PoE switch","EM락":"EM lock","인터폰":"intercom","카메라":"camera",
+    "통신실":"comms room","우측":"right side","중앙":"center","전체":"All","스트림":"Stream","전원":"Power","상태":"Status","위치":"Location",
+    "스위치":"switch","무설정형":"unmanaged","개방 명령":"open command","도달 불가":"unreachable","해제(3.5초)":"released (3.5 s)","장비":"Devices","유실":"Lost","단선":"cut","좌":"Left","우":"Right","광":"Fiber","개":""
+  };
+  var K=Object.keys(D).sort(function(a,b){return b.length-a.length});
+  var H=/[가-힣]/;
+  function tr(s){
+    if(!H.test(s))return s;
+    for(var i=0;i<RX.length;i++)s=s.replace(RX[i][0],RX[i][1]);
+    for(var j=0;j<K.length&&H.test(s);j++)if(s.indexOf(K[j])>=0)s=s.split(K[j]).join(D[K[j]]);
+    return s;
+  }
+  function walk(n){
+    if(n.nodeType===3){var t=tr(n.nodeValue);if(t!==n.nodeValue)n.nodeValue=t;return;}
+    if(n.nodeType!==1||n.tagName==="SCRIPT"||n.tagName==="STYLE")return;
+    for(var c=n.firstChild;c;c=c.nextSibling)walk(c);
+  }
+  new MutationObserver(function(ms){ms.forEach(function(m){
+    if(m.type==="characterData")walk(m.target);else m.addedNodes.forEach(walk);
+  })}).observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  document.addEventListener("DOMContentLoaded",function(){walk(document.body)});
+})();
+</script>
 <div id="app"></div>
 <div id="tip"></div>
 <div id="embedHint">드래그로 회전 · 크게 보기에서 전체 기능</div>
