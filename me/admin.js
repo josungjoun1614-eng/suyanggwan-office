@@ -12,7 +12,7 @@
   var isHttp = function (s) { return /^https?:\/\/\S+$/i.test(s); };
   var NAMES = { video: ["홍보 영상 올리기", "영상", "mp4 · 50MB까지 (긴 영상은 유튜브 주소 권장)", "video/mp4,video/webm"],
     photo: ["사진 올리기", "사진", "JPG·PNG 등 · 여러 장을 한 번에 고를 수 있습니다 (자동으로 줄여서 올립니다)", "image/*"],
-    file: ["자료 올리기", "자료", "PDF·한글·엑셀 등 · 50MB까지", ""] };
+    file: ["🔒 관리자 자료 올리기", "자료", "PDF·한글·엑셀 등 · 50MB까지", ""] };
   var thumbOf = function (p) { return p.replace(/\.jpg$/, "_t.jpg"); };
   var bk = function (p) { return /^file\//.test(p || "") ? "me-private" : BUCKET; }; // 자료실 파일은 비공개 보관함
   var rmFiles = function (paths) { return paths.length ? sb.storage.from(bk(paths[0])).remove(paths) : null; };
@@ -234,6 +234,7 @@
     $("pf").toggleAttribute("data-quick", QUICK);
     $("ftitle").textContent = EDIT ? "'" + EDIT.title + "' 고치기" : QUICK ? "수양관 사진 올리기" : NAMES[k][0];
     $("srcLegend").textContent = NAMES[k][1];
+    $("pwarn").textContent = k === "file" ? "🔒 관리자 자료는 본부 관리자만 홈페이지 자료실에서 보고 내려받을 수 있습니다." : "여기 올린 글과 파일은 홈페이지에서 누구나 보고 내려받을 수 있습니다.";
     $("fileHint").textContent = EDIT && k === "photo" ? "사진을 바꾸려면 한 장만 고르세요" : NAMES[k][2];
     $("pfile").accept = NAMES[k][3];
     $("pfile").multiple = k === "photo" && !EDIT;
@@ -506,6 +507,7 @@
     }
   }
 
+  window.addEventListener("hashchange", function () { if (!$("panel").hidden && /^#(video|photo|file)$/.test(location.hash)) setKind(location.hash.slice(1)); });
   $("pdate").value = today();
   start();
 })();

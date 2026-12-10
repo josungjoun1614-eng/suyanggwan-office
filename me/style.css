@@ -144,6 +144,8 @@ a.card{text-decoration:none;color:inherit}
 /* 자료실 */
 .libhead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:12px 24px;margin-bottom:28px}
 .libhead h2{margin-bottom:0}
+.libup{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:14px;font-weight:700;text-decoration:none;max-width:100%;text-align:center}
+.libup:hover{border-color:var(--acc);color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:40px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--mute);font:inherit;font-size:15px;cursor:pointer}
 .chips button:hover{color:var(--ink);border-color:var(--ink)}
