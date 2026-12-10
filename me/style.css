@@ -422,7 +422,7 @@ body:not(.isadm) :is(.lb, #gallery, #videos, .filmframe) :is(img, video){-webkit
 .lb .lbd{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));padding:8px 16px;border-radius:999px;background:rgba(255,255,255,.16);color:#fff;text-decoration:none;font-size:14px;font-weight:700}
 .lb .lbd:hover{background:rgba(255,255,255,.28)}
 .vbody .dl.adm{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;color:var(--acc);text-decoration:none}
-.filmbox iframe.holo{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:16px;background:#000}
+.filmbox iframe.holoframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:16px;background:#000}
 #film .wrap>h2{margin-bottom:28px}
-.brand .logo.holo{height:52px;width:auto;border-radius:8px;background:#000;box-shadow:0 0 10px rgba(56,189,248,.35)}
-@media(max-width:720px){.brand .logo.holo{height:42px}}
+.brand .logo.logoholo{height:52px;width:auto}
+@media(max-width:720px){.brand .logo.logoholo{height:42px}}
