@@ -3894,5 +3894,30 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight); labelRenderer.setSize(innerWidth, innerHeight); composer.setSize(innerWidth, innerHeight);
 });
 </script>
+<!-- 사이트 추가: 검정 패널 숨기기 / 라벨 끄기 단추 -->
+<div id="uiBar"><button id="bPanels" type="button">▣ 패널 숨기기</button><button id="bLabels" type="button">🏷 라벨 끄기</button></div>
+<style>
+  #uiBar{position:fixed;z-index:8;top:16px;left:50%;transform:translateX(-50%);display:flex;gap:6px}
+  #uiBar button{font:600 13px Pretendard,"Malgun Gothic",sans-serif;color:#eef1f5;background:rgba(15,17,21,.72);border:1px solid rgba(201,167,95,.5);border-radius:999px;padding:8px 14px;cursor:pointer;backdrop-filter:blur(8px);white-space:nowrap}
+  #uiBar button:hover{background:rgba(201,167,95,.25)}
+  body.nopanel #top,body.nopanel #help,body.nopanel #timeline,body.nopanel #info{display:none!important}
+  @media(max-width:700px){#uiBar{top:auto;bottom:12px}#uiBar button{padding:7px 11px;font-size:12px}}
+</style>
+<script>
+(function(){
+  var bar=document.getElementById('uiBar');
+  if(/[?&]embed\b/.test(location.search)){bar.style.display='none';return;}
+  var en=document.documentElement.lang==='en',bp=document.getElementById('bPanels'),bl=document.getElementById('bLabels'),lb=document.getElementById('labels');
+  function txt(){var h=document.body.classList.contains('nopanel');
+    bp.textContent=en?(h?'▣ Show panels':'▣ Hide panels'):(h?'▣ 패널 보이기':'▣ 패널 숨기기');
+    bl.textContent=en?(lb&&lb.checked?'🏷 Labels off':'🏷 Labels on'):(lb&&lb.checked?'🏷 라벨 끄기':'🏷 라벨 켜기');}
+  bp.onclick=function(){document.body.classList.toggle('nopanel');txt();};
+  bl.onclick=function(){if(!lb)return;lb.checked=!lb.checked;lb.dispatchEvent(new Event('change'));txt();};
+  if(lb)lb.addEventListener('change',txt);
+  addEventListener('keydown',function(e){if((e.key==='p'||e.key==='P')&&!/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){bp.click();}});
+  txt();
+})();
+</script>
 </body>
+
 </html>
