@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>크리스찬선교센타 신축공사 · 4D 가상공간</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+  :root{--bg:#0f1115;--bg2:#161920;--card:#1b1f27;--line:rgba(255,255,255,.08);--tx:#eef0f3;--mut:#9aa1ad;--acc:#c9a75f;--acc2:#e6cf9a}
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:Pretendard,-apple-system,'Malgun Gothic',sans-serif;line-height:1.65;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+  /* 내비게이션 */
+  nav{position:sticky;top:0;z-index:10;background:rgba(15,17,21,.82);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+  nav .wrap{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .logo{display:flex;flex-direction:column;line-height:1.2}
+  .logo small{font-size:10px;letter-spacing:.24em;color:var(--acc);font-weight:700}
+  .logo b{font-size:15px;font-weight:700}
+  .menu{display:flex;gap:26px;font-size:14px;color:var(--mut)}
+  .menu a:hover{color:var(--tx)}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;font-weight:600;font-size:14px;border:1px solid var(--line);transition:.15s}
+  .btn.pri{background:linear-gradient(180deg,var(--acc2),var(--acc));color:#1a1408;border:none}
+  .btn.pri:hover{filter:brightness(1.07)}
+  .btn.ghost:hover{background:rgba(255,255,255,.05)}
+  /* 히어로 */
+  .hero{padding:72px 0 56px;background:radial-gradient(1200px 500px at 80% -10%,rgba(201,167,95,.13),transparent 60%)}
+  .hero .wrap{display:grid;grid-template-columns:1fr 1.25fr;gap:44px;align-items:center}
+  .eyebrow{font-size:12px;letter-spacing:.26em;color:var(--acc);font-weight:700}
+  h1{font-size:44px;line-height:1.2;margin:14px 0 16px;letter-spacing:-.02em}
+  h1 span{color:var(--acc2)}
+  .lead{color:var(--mut);font-size:16.5px;margin:0 0 28px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:34px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+  .stat b{display:block;font-size:18px;white-space:nowrap}
+  .stat span{font-size:12px;color:var(--mut)}
+  .preview{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--line);box-shadow:0 30px 80px rgba(0,0,0,.45);aspect-ratio:16/10;background:#1a1d23}
+  .preview iframe{width:100%;height:100%;border:0;display:block}
+  .preview .tag{position:absolute;left:14px;top:14px;background:rgba(15,17,21,.78);backdrop-filter:blur(8px);border:1px solid var(--line);font-size:12px;padding:6px 10px;border-radius:8px;color:var(--mut)}
+  .preview .tag i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#4cd07d;margin-right:6px;vertical-align:1px}
+  .preview .open{position:absolute;right:14px;bottom:14px}
+  /* 섹션 공통 */
+  section{scroll-margin-top:64px;padding:76px 0;border-top:1px solid var(--line)}
+  section:nth-of-type(even){background:var(--bg2)}
+  .sh{margin-bottom:34px}
+  .sh h2{font-size:30px;margin:8px 0 8px;letter-spacing:-.01em}
+  .sh p{color:var(--mut);margin:0;max-width:720px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+  .card h3{margin:0 0 8px;font-size:17px}
+  .card p{margin:0;color:var(--mut);font-size:14.5px}
+  .card .ic{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:rgba(201,167,95,.13);color:var(--acc2);font-size:18px;margin-bottom:14px}
+  /* 층별 */
+  .floor{display:flex;gap:16px;align-items:flex-start}
+  .floor .lv{flex:none;width:58px;height:58px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:18px;background:#232833;border:1px solid var(--line)}
+  .floor.main .lv{background:linear-gradient(180deg,var(--acc2),var(--acc));color:#1a1408;border:none}
+  .floor ul{margin:6px 0 0;padding-left:18px;color:var(--mut);font-size:14px}
+  /* 사용 방법 */
+  .how h3{display:flex;align-items:center;gap:10px}
+  .how h3 em{font-style:normal;font-size:12px;color:var(--acc);border:1px solid rgba(201,167,95,.4);border-radius:6px;padding:1px 7px}
+  .how ul{margin:10px 0 0;padding-left:18px;color:var(--mut);font-size:14px}
+  .how li{margin:4px 0}
+  kbd{font-family:inherit;font-size:12px;background:#2a303b;border:1px solid #3a4250;border-bottom-width:2px;border-radius:5px;padding:1px 6px;color:var(--tx)}
+  /* 공정 */
+  .bars{display:grid;gap:8px}
+  .bar{display:grid;grid-template-columns:220px 1fr 70px;gap:14px;align-items:center;font-size:13.5px}
+  .bar .t{height:10px;background:#232833;border-radius:6px;position:relative}
+  .bar .t i{position:absolute;top:0;bottom:0;border-radius:6px}
+  .bar span:last-child{color:var(--mut);text-align:right}
+  .note{margin-top:18px;font-size:13px;color:var(--mut)}
+  /* 범례 */
+  .leg{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  .leg div{display:flex;gap:12px;align-items:flex-start;font-size:14px}
+  .leg .sw{flex:none;width:30px;height:18px;border-radius:4px;margin-top:2px}
+  .hist{position:relative;margin:0;padding:0 0 0 30px;list-style:none}
+  .hist:before{content:"";position:absolute;left:9px;top:6px;bottom:6px;width:2px;background:linear-gradient(var(--acc),rgba(201,167,95,.15))}
+  .hist li{position:relative;margin:0 0 14px}
+  .hist li:before{content:"";position:absolute;left:-26px;top:20px;width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px rgba(201,167,95,.18)}
+  .hist li.x:before{background:#6b7280;box-shadow:0 0 0 4px rgba(107,114,128,.2)}
+  .hist li.now:before{background:#4cd07d;box-shadow:0 0 0 4px rgba(76,208,125,.22)}
+  .hist .card{padding:16px 20px;display:grid;grid-template-columns:92px 1fr;gap:4px 18px;align-items:baseline}
+  .hist .no{grid-row:span 2;font-size:12px;font-weight:700;letter-spacing:.06em;color:var(--acc2)}
+  .hist .no small{display:block;color:var(--mut);font-weight:600;letter-spacing:0;font-size:11px}
+  .hist h3{margin:0;font-size:16px}
+  .hist p{font-size:14px}
+  .hist li.x h3{text-decoration:line-through;color:var(--mut)}
+  @media(max-width:720px){.hist .card{grid-template-columns:1fr}.hist .no{grid-row:auto}}
+  .hero .wrap>*{min-width:0}
+  @media(max-width:560px){.wrap{padding:0 16px}.bar{grid-template-columns:96px 1fr 64px;gap:8px;font-size:12px}.stats{grid-template-columns:1fr}.stat b{white-space:normal}}
+  footer{padding:36px 0;border-top:1px solid var(--line);color:var(--mut);font-size:13px}
+  footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  @media (max-width:960px){.hero .wrap,.g2,.g3,.g4,.leg{grid-template-columns:1fr}.menu{display:none}h1{font-size:34px}.bar{grid-template-columns:130px 1fr 56px}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="#"><small>4D VIRTUAL SITE</small><b>크리스찬선교센타 신축공사</b></a>
+  <div class="menu"><a href="#about">사업 개요</a><a href="#floors">층별 구성</a><a href="#features">주요 기능</a><a href="#schedule">4D 공정</a><a href="#guide">사용 방법</a><a href="#history">작업 내역</a></div>
+  <a class="btn pri" href="viewer.html">가상공간 들어가기 →</a>
+</div></nav>
+
+<header class="hero"><div class="wrap">
+  <div>
+    <div class="eyebrow">VIRTUAL CONSTRUCTION · 4D</div>
+    <h1>크리스찬선교센타<br><span>4D 가상공간</span></h1>
+    <p class="lead">지하 6층부터 지상 7층까지의 전열설비 평면도를 3차원 건물로 옮기고, 공정 순서에 따라 시공되는 과정을 시간축(4D)으로 재현했습니다. 브라우저에서 바로 둘러보고, 1인칭으로 걸어 다니며 배관과 콘센트 위치를 확인할 수 있습니다.</p>
+    <div class="cta">
+      <a class="btn pri" href="viewer.html">▶ 가상공간 전체 화면으로 보기</a>
+      <a class="btn ghost" href="#guide">사용 방법 보기</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>B6 ~ 7F</b><span>지하 6개층 + 지상 7개층 · 본당 돔</span></div>
+      <div class="stat"><b>135.5 × 81.6 m</b><span>그리드 기준 평면 규모</span></div>
+      <div class="stat"><b>310일</b><span>4D 공정 재현 기간 (예시)</span></div>
+    </div>
+  </div>
+  <div class="preview">
+    <iframe src="viewer.html?embed" title="4D 가상공간 미리보기" loading="lazy"></iframe>
+    <div class="tag"><i></i>실시간 3D 미리보기</div>
+    <a class="btn pri open" href="viewer.html">전체 화면 ↗</a>
+  </div>
+</div></header>
+
+<section id="about"><div class="wrap">
+  <div class="sh"><div class="eyebrow">OVERVIEW</div><h2>사업 개요</h2>
+    <p>원형 보이드를 중심으로 지하 대예배실과 지상 실내광장이 열린 구조로 연결되는 선교센터입니다. 전열설비 평면도(사진 도면 12장)를 바탕으로 건축 골조와 설비를 함께 모델링했습니다.</p></div>
+  <div class="grid g4">
+    <div class="card"><div class="ic">🏛</div><h3>공사명</h3><p>크리스찬선교센타 신축공사</p></div>
+    <div class="card"><div class="ic">✏️</div><h3>설계</h3><p>하나플러스건축사사무소<br>다산전기기술사사무소 (전기)</p></div>
+    <div class="card"><div class="ic">📐</div><h3>대상 도면</h3><p>전열설비 평면도<br>지하 6층 ~ 지상 7층 (12매)<br>2층~7층: 전력간선 및 동력설비 평면도</p></div>
+    <div class="card"><div class="ic">📏</div><h3>층고 (모델)</h3><p>지하 각 층 7m, 1·2층 6m, 중3층 5m, 4층 4.5m, 5~7층 4.2m<br>(도면 기반 근사값)</p></div>
+  </div>
+</div></section>
+
+<section id="floors"><div class="wrap">
+  <div class="sh"><div class="eyebrow">FLOORS</div><h2>층별 구성</h2>
+    <p>각 층은 가상공간 왼쪽 패널의 <b>층</b> 탭으로 따로 보거나, <b>1인칭 걷기</b> 버튼으로 그 층 바닥에 서서 둘러볼 수 있습니다.</p></div>
+  <div class="grid g2">
+    <div class="card floor"><div class="lv">7F</div><div><h3>실-701·702 · 옥상 냉난방 실외기</h3><ul>
+      <li>6층과 같은 곡선 띠 평면, 중앙 계단홀 바닥 개구부(나선계단)</li>
+      <li>LN-7A·LE-7A / LN-7B·LE-7B, 전기온풍기 R12~R16</li>
+      <li>옥상 O-D 냉난방기 1001형(7.72) ×6, 0801형(5.7) ×2 — DUCT 1-FCV 6sq/4C, E-6</li></ul></div></div>
+    <div class="card floor"><div class="lv">6F</div><div><h3>실-601·602 · 중앙 나선계단홀</h3><ul>
+      <li>돔을 바라보는 곡선 커튼월 복도, 좌·우 큰 실(601·602)</li>
+      <li>중앙 타원형 유리 계단홀 — 원형 나선계단으로 7층 연결</li>
+      <li>양 끝 계단·EV·화장실·청소도구실, LN-6A·LE-6A / LN-6B·LE-6B</li></ul></div></div>
+    <div class="card floor"><div class="lv">5F</div><div><h3>본당 DOME 지붕 · 교역자실 · 타원형 기도실</h3><ul>
+      <li>본당 상부 원형 돔(지름 약 40m) — 리브·랜턴·십자가</li>
+      <li>돔을 바라보는 곡선 커튼월 복도, 교역자실·비서실·회의실·세미나실</li>
+      <li>남측 반원형 유리 기도실, 양 끝 계단·EV·화장실·공조기실</li>
+      <li>LN-5A·LE-5A / LN-5B·LE-5B, 전기방열기 R5~R10, 에어컨 R11, O-D 냉난방기</li></ul></div></div>
+    <div class="card floor"><div class="lv">4F</div><div><h3>영아부 예배실 · 어린이 놀이공간 · 옥상 테라스</h3><ul>
+      <li>좌·우 동: 영아부 예배실(카펫), 공조실(AHU), 창고, 화장실, 계단·ELEV홀</li>
+      <li>중앙동: 어린이 놀이공간과 반원형 유리 공간, 실-01·02, AC-1 항온항습기</li>
+      <li>간선 42C (1-FCV 16sq/4C, E-16) → 영아부 예배실 분전반 5kVA (MCCB 30A, ELB 20A×6)</li>
+      <li>접지단자함(HI 42C·36C) → 투광실 접지선, F-8 배기팬, 옥상 실외기·화분대</li></ul></div></div>
+    <div class="card floor"><div class="lv">중3F</div><div><h3>상부 객석 · 원형 링 · 투광실</h3><ul>
+      <li>원형 링(도면 원형 표기)을 둘러싼 상부 객석, 양쪽 홀 벽을 따라 이어지는 측면 객석 블록</li>
+      <li>가운데 투광실과 분전반 S4-M · LM-A · LM-A-1</li>
+      <li>전력간선: S4-M 185sq×1C/4(104C), LM-A 95sq×1C/4·E-50sq(82C), LM-A-1 10sq×4C(42C)</li>
+      <li>계단실-10(342)·11(343), EPS·PS, EV, 2층에서 올라오는 에스컬레이터 하차부</li></ul></div></div>
+    <div class="card floor"><div class="lv">2F</div><div><h3>발코니 객석 · 로비 오픈</h3><ul>
+      <li>1층 스탠드 위로 이어지는 발코니 객석(양 끝은 깊고 가운데는 얕은 단), 전면 월넛 패시아·유리 난간, 중앙 조정실</li>
+      <li>남측 로비 오픈(1·2층 통층), 커튼월 복도, 에스컬레이터 3-ESC-A·B</li>
+      <li>계단실-10·11·01·02, 장애인 EV, EPS, 사무실 201·204 (1층 코어 위로 연속)</li>
+      <li>전력간선: EPS → 케이블트레이 → 분전반 R4·R5·R6, 동력제어반 → 에스컬레이터</li></ul></div></div>
+    <div class="card floor main"><div class="lv">1F</div><div><h3>실내광장 · 스탠드</h3><ul>
+      <li>실내광장 101, 하부 대예배실을 내려다보는 원형 보이드와 스탠드 객석</li>
+      <li>스탠드 뒤 출입구 양개문, 양쪽 사이드 통로(계단실-10·11 연결)</li>
+      <li>계단실·화장실·EV·EPS 코어, 남측 주출입구 커튼월과 캐노피</li>
+      <li>수림대(폭 5M)·원형 화단·정원 조경, 도로와 주차 차량</li></ul></div></div>
+    <div class="card floor"><div class="lv">B1</div><div><h3>대예배실</h3><ul>
+      <li>강단, 성가대석, 회중석(장의자), 카펫 통로</li>
+      <li>약 9m마다 출입구 양개 목재문, 로비</li>
+      <li>슬라브 매입 CD관과 벽체 콘센트</li></ul></div></div>
+    <div class="card floor"><div class="lv">B2</div><div><h3>강당 · 세미나실 · 주차장</h3><ul>
+      <li>강당, 세미나실 (출입 양개문, 카펫, 의자 배치)</li>
+      <li>LN-B2A · LE-B2A, LN-B2C 분전반</li>
+      <li>주차구획과 램프, 주차 차량</li></ul></div></div>
+    <div class="card floor"><div class="lv">B3~B6</div><div><h3>주차장</h3><ul>
+      <li>매트기초, 옹벽·기둥·코어, 램프(RAMP)</li>
+      <li>주차구획선과 실차형 주차 차량</li>
+      <li>에폭시 바닥, 천장 조명, 벽체 노출 배관</li></ul></div></div>
+  </div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <div class="sh"><div class="eyebrow">FEATURES</div><h2>주요 기능</h2><p>도면 확인부터 공정 설명까지 하나의 화면에서 할 수 있도록 구성했습니다.</p></div>
+  <div class="grid g3">
+    <div class="card"><div class="ic">⏱</div><h3>4D 공정 재생</h3><p>타임라인을 움직이거나 재생하면 기초 → 골조 → 배관 → 마감 → 시험 순서로 건물이 지어지는 모습을 날짜별로 확인합니다.</p></div>
+    <div class="card"><div class="ic">🚶</div><h3>1인칭 걷기</h3><p>W A S D로 층 안을 걸어 다닙니다. 벽 충돌이 적용되고, 출입문은 다가가면 자동으로 열립니다.</p></div>
+    <div class="card"><div class="ic">🔌</div><h3>설비 정보 클릭</h3><p>전선관·콘센트·풀박스·분전반을 클릭하면 범례 기준 규격과 설치 높이가 표시됩니다.</p></div>
+    <div class="card"><div class="ic">🧱</div><h3>레이어 · 층 분리</h3><p>구조, 객석, 코어, 전열설비, 조경, 상부 슬래브를 켜고 끄며 필요한 정보만 남겨 봅니다.</p></div>
+    <div class="card"><div class="ic">🔍</div><h3>바닥 투시</h3><p>바닥 마감을 반투명하게 하여 슬라브에 매입된 CD관 경로를 확인합니다.</p></div>
+    <div class="card"><div class="ic">✨</div><h3>사실적 표현</h3><p>주변광 차폐(AO)·빛번짐·색보정, 실차형 자동차, 정밀 인물, 바람에 흔들리는 수목을 적용했습니다.</p></div>
+  </div>
+</div></section>
+
+<section id="schedule"><div class="wrap">
+  <div class="sh"><div class="eyebrow">4D SCHEDULE</div><h2>4D 공정 구성 — 지상층 공정 (예시)</h2><p>착공 2027-03-02 기준 전체 310일 중 지상층(1층~7층) 공정의 시작일과 종료일(D+일수)입니다. 앞선 D+0~180에는 지하 6층부터 지하 1층까지의 기초·골조·배관 공정이 차례로 진행됩니다.</p></div>
+  <div class="bars" id="bars"></div>
+  <p class="note">※ 공정 일정은 실제 공정표가 아닌 예시값입니다. 실제 공정표를 주시면 날짜를 그대로 반영할 수 있습니다.</p>
+</div></section>
+
+<section id="legend"><div class="wrap">
+  <div class="sh"><div class="eyebrow">LEGEND</div><h2>전열설비 범례</h2><p>도면 범례를 가상공간에 그대로 적용했습니다.</p></div>
+  <div class="leg">
+    <div><span class="sw" style="background:#ff8a1c"></span><span><b>CD전선관 16C · 슬라브 매입</b><br><small style="color:var(--mut)">HIV 4㎟ × 2, E-4㎟ · 실선 = 슬라브 매입 또는 천정 은폐 배선</small></span></div>
+    <div><span class="sw" style="background:#b7bcc2"></span><span><b>강제전선관 25C · 노출</b><br><small style="color:var(--mut)">HIV 4㎟ × 4, E-4㎟ · 파선 = 노출 배선, 새들 1.5m 간격</small></span></div>
+    <div><span class="sw" style="background:#f4f3ef"></span><span><b>콘센트 2구, 1E, 250V 15A</b><br><small style="color:var(--mut)">설치높이 FL+300</small></span></div>
+    <div><span class="sw" style="background:#f4f3ef;outline:2px solid #3a86ff"></span><span><b>콘센트 벽매입 방수형 (WP)</b><br><small style="color:var(--mut)">설치높이 FL+1200</small></span></div>
+    <div><span class="sw" style="background:#8e959d"></span><span><b>풀박스 150×150×100</b><br><small style="color:var(--mut)">PULL BOX</small></span></div>
+    <div><span class="sw" style="background:#c9ccd0"></span><span><b>전등·전열용 분전반</b><br><small style="color:var(--mut)">LIGHTING DISTRIBUTION PANELBOARD</small></span></div>
+  </div>
+</div></section>
+
+<section id="guide"><div class="wrap">
+  <div class="sh"><div class="eyebrow">HOW TO USE</div><h2>사용 방법</h2><p>가상공간 화면 오른쪽 위 <b>CONTROLS</b> 패널에도 같은 안내가 있습니다 (<kbd>H</kbd> 키로 접기/펼치기).</p></div>
+  <div class="grid g2 how">
+    <div class="card"><h3>① 둘러보기 <em>전체 보기</em></h3><ul>
+      <li><b>왼쪽 드래그</b> — 건물 주위 회전</li>
+      <li><b>마우스 휠</b> — 확대 / 축소</li>
+      <li><b>오른쪽 드래그</b> — 화면 평행 이동</li>
+      <li><b>설비 클릭</b> — 범례 정보 표시, 빈 곳 클릭 시 닫힘</li>
+      <li><b>전체 보기</b> 버튼 — 처음 시점으로 복귀</li></ul></div>
+    <div class="card"><h3>② 걸어 다니기 <em>1인칭</em></h3><ul>
+      <li>왼쪽 패널 <b>1인칭 걷기</b>에서 층 버튼 클릭</li>
+      <li>화면을 한 번 클릭하면 마우스로 시선 조작</li>
+      <li><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> 이동, <kbd>Shift</kbd> 달리기</li>
+      <li><kbd>Esc</kbd> — 마우스 잠금 해제 (드래그로 시선 회전)</li>
+      <li>걷기 종료 — <b>전체 보기</b> 버튼</li></ul></div>
+    <div class="card"><h3>③ 층 · 레이어 <em>왼쪽 패널</em></h3><ul>
+      <li><b>층</b> 탭 — 전체 또는 한 층만 표시</li>
+      <li><b>표시</b> 스위치 — 구조·객석·코어·전열설비·조경·상부 슬래브</li>
+      <li><b>바닥 투시</b> — 매입 CD관 확인</li>
+      <li><b>고품질 렌더링</b> — 느리면 끄기</li></ul></div>
+    <div class="card"><h3>④ 4D 공정 <em>하단 타임라인</em></h3><ul>
+      <li><b>슬라이더</b> — 원하는 날짜의 시공 상태</li>
+      <li><b>▶ 공정 재생</b> — 착공부터 자동 진행</li>
+      <li><b>완공 상태</b> — 준공 시점으로 이동</li></ul></div>
+  </div>
+  <p class="note">권장 환경: Chrome 또는 Edge 최신 버전 · 인터넷 연결 필요(3D 엔진과 글꼴을 온라인에서 불러옴) · 그래픽 성능에 따라 처음 불러오는 데 10초 정도 걸릴 수 있습니다.</p>
+</div></section>
+
+<section id="history"><div class="wrap">
+  <div class="sh"><div class="eyebrow">CHANGELOG</div><h2>작업 내역</h2><p>도면 사진에서 4D 가상공간을 만들어 온 과정을 순서대로 정리했습니다. 현재 모델은 <b>지하 6층 ~ 지상 7층(B6~7F)</b>과 본당 돔 지붕까지 포함합니다.</p></div>
+  <ol class="hist">
+    <li><div class="card"><div class="no">01<small>기본 모델</small></div><h3>1층 도면 → 4D 가상공간</h3><p>사진 도면(1층 전열설비 평면도)을 추적해 three.js 3D 공간 구성 — 홀·객석·코어·외벽·조경, 공정 단계별로 지어지는 4D 타임라인</p></div></li>
+    <li><div class="card"><div class="no">02<small>공정</small></div><h3>실제 공정표 · 범례 반영</h3><p>기초 → 골조 → 배관 → 마감 → 시험 순서의 공정 구성(일정은 예시), 도면 범례(전선관·콘센트·풀박스·분전반)를 설비 정보에 적용</p></div></li>
+    <li><div class="card"><div class="no">03<small>표현</small></div><h3>사실적·고급 표현</h3><p>주변광 차폐(AO)·빛번짐·색보정, 대리석·목재·금속 재질, 하늘·조명 개선</p></div></li>
+    <li><div class="card"><div class="no">04<small>지하층</small></div><h3>지하1층 ~ 지하6층 추가</h3><p>지하 6개 층을 같은 방식으로 추가 — 대예배실(B1), 주차장·기계실 등, 층별 공정·걷기 지원</p></div></li>
+    <li><div class="card"><div class="no">05<small>디테일</small></div><h3>자동차 · 인물 · 수목</h3><p>주차장 실차형 자동차, 정밀 인물(의상·자세), 바람에 흔들리는 수목</p></div></li>
+    <li><div class="card"><div class="no">06<small>1층 보완</small></div><h3>출입문 · 통로 · 사용 방법</h3><p>목재 양개문, 1층 양쪽 사이드 통로 확인·반영, 화면 오른쪽 위 CONTROLS 사용 방법 패널</p></div></li>
+    <li><div class="card"><div class="no">07<small>웹사이트</small></div><h3>바탕화면 웹사이트 제작</h3><p>소개 페이지(index.html)와 가상공간(viewer.html) — 미리보기 자동 회전, 층별 구성·공정·사용 방법 안내</p></div></li>
+    <li><div class="card"><div class="no">08<small>정리</small></div><h3>표시 문구 정리</h3><p>제목의 "전열설비" 문구 삭제, 타임라인 날짜 숨김 등</p></div></li>
+    <li><div class="card"><div class="no">09<small>1층 재반영</small></div><h3>지상1층 도면 재반영</h3><p>주출입구 유리 양개문 6개와 석재 계단참, 계단실-10·11 쪽 부출입구</p></div></li>
+    <li><div class="card"><div class="no">10<small>2F</small></div><h3>지상2층 추가</h3><p>발코니 객석(1층 객석 위), 조정실, 에스컬레이터 3-ESC-A·B, 패널 R4~R6·동력제어반</p></div></li>
+    <li><div class="card"><div class="no">11<small>중3F</small></div><h3>지상중3층 추가</h3><p>링 난간과 상부 원형 객석, 투광실, 간선 S4-M·LM-A·LM-A-1, 케이블 트레이</p></div></li>
+    <li><div class="card"><div class="no">12<small>4F</small></div><h3>지상4층 추가</h3><p>영아부 예배실·어린이 놀이공간·옥상 테라스, 간선 42C → 영아부 예배실 분전반(5kVA), 접지단자함, 실외기</p></div></li>
+    <li><div class="card"><div class="no">13<small>5F</small></div><h3>지상5층 + 본당 DOME 지붕</h3><p>본당 상부 원형 돔(지름 약 40m), 곡선 커튼월 복도, 교역자실·회의실·세미나실, 타원형 기도실, LN-5A·5B</p></div></li>
+    <li><div class="card"><div class="no">14<small>6·7F</small></div><h3>지상6층 · 7층 추가</h3><p>중앙 타원 계단홀과 나선계단(6층↔7층), 실-601·602·701·702, LN-6A·6B·7A·7B, 전기온풍기 R12~R16, 옥상 O-D 냉난방기</p></div></li>
+    <li class="x"><div class="card"><div class="no">15<small>취소</small></div><h3>지상8층 — 추가 후 취소</h3><p>도면 없이 7층 평면으로 가정해 추가했다가 요청에 따라 취소, B6~7F 상태로 복원</p></div></li>
+    <li class="now"><div class="card"><div class="no">16<small>현재</small></div><h3>작업 내역 페이지 추가</h3><p>지금 보고 계신 이 내역을 웹사이트에서 볼 수 있도록 정리</p></div></li>
+  </ol>
+  <p class="note">※ 층 위치·치수는 사진 도면을 근사 추적한 값이며, 공정 일정은 예시입니다. 실 이름 중 사진에서 읽히지 않은 것은 실 번호나 추정 이름으로 표기했습니다.</p>
+</div></section>
+
+<footer><div class="wrap">
+  <span>크리스찬선교센타 신축공사 · 4D 가상공간</span>
+  <span>설계 하나플러스건축사사무소 · 전기 다산전기기술사사무소 · 모델과 공정은 도면 기반 근사 및 예시값</span>
+</div></footer>
+
+<script>
+  // 1층 기준 공정 (가상공간과 같은 값)
+  const P = [
+    ['1층 구조 슬래브', 30, 44, '#9e9e9e'], ['1층 기둥 골조', 40, 58, '#b9b4aa'], ['1층 매입배관 CD관 16C', 50, 64, '#ff8a1c'],
+    ['1층 벽체·코어·커튼월', 56, 80, '#d6d2c8'], ['바닥 마감(타일·카펫)', 62, 78, '#e8dcc0'], ['1층 스탠드·객석', 70, 90, '#1f4e8c'],
+    ['노출배관 Steel Conduit 25C', 84, 104, '#b7bcc2'], ['상부 슬래브·천장', 90, 112, '#8a9099'], ['분전반·콘센트/입선', 98, 120, '#3a86ff'],
+    ['조경·포장·도로', 116, 140, '#4caf50'], ['절연·통전 시험', 134, 158, '#ffd479'], ['준공·개관', 158, 160, '#ffffff'],
+  ].map(([n, s, e, c]) => [n, s + 150, e + 150, c]).concat([
+    ['2층 구조 슬래브', 236, 250, '#a3a3a3'], ['2층 벽체·코어·커튼월', 246, 266, '#cfcac0'], ['2층 발코니 객석', 256, 276, '#8e2a37'],
+    ['2층 전력간선·동력설비·ESC', 262, 286, '#e4572e'], ['2층 상부 슬래브·천장', 270, 290, '#7d848c'],
+    ['중3층 구조 슬래브', 266, 280, '#999999'], ['중3층 벽체·코어·홀 외벽', 276, 292, '#c8c3b8'], ['중3층 상부 객석·원형 링·투광실', 284, 300, '#246068'],
+    ['중3층 전력간선 S4-M·LM-A', 290, 304, '#f08a24'], ['중3층 상부 슬래브·천장', 294, 306, '#727980'],
+    ['4층 구조 슬래브', 280, 292, '#8f8f8f'], ['4층 벽체·커튼월', 288, 302, '#bfb9ad'], ['4층 실 구획·옥상 테라스', 294, 305, '#6e2430'],
+    ['4층 전력간선·동력설비·접지', 296, 307, '#ff9f1c'], ['4층 지붕 슬래브', 300, 308, '#686e75'],
+    ['본당 DOME 지붕', 290, 306, '#aeb8bf'], ['5층 구조 슬래브', 298, 305, '#8f8f8f'], ['5층 벽체·커튼월', 300, 307, '#c4bfb3'],
+    ['5층 실 구획·기도실', 302, 308, '#7a5a3c'], ['5층 전력간선·동력설비', 303, 309, '#ffb347'], ['5층 지붕 슬래브', 304, 310, '#62686f'],
+    ['6층 구조·벽체', 302, 308, '#8f8f8f'], ['6층 실 구획·나선계단', 304, 309, '#7a5a3c'], ['6층 전력간선·동력설비', 305, 310, '#ffb347'],
+    ['7층 구조·벽체', 304, 309, '#8f8f8f'], ['7층 실 구획', 306, 310, '#7a5a3c'], ['7층 전력·옥상 실외기', 306, 310, '#ffb347'],
+  ]).sort((a, b) => a[1] - b[1]), MAX = 310, el = document.getElementById('bars');
+  for (const [n, s, e, c] of P) el.insertAdjacentHTML('beforeend',
+    `<div class="bar"><span>${n}</span><div class="t"><i style="left:${s / MAX * 100}%;width:${Math.max(1.2, (e - s) / MAX * 100)}%;background:${c}"></i></div><span>D+${s}~${e}</span></div>`);
+</script>
+<!-- 홈으로 돌아가기 단추 (홈 칸 embed 화면에서는 숨김) -->
+<a id="goHome" href="../#film" translate="no" title="홈으로 돌아가기"><span aria-hidden="true">🏠</span><b>홈으로</b></a>
+<style>
+  #goHome{position:fixed;z-index:60;left:16px;bottom:16px;display:flex;align-items:center;gap:6px;padding:9px 14px;border-radius:999px;
+    background:rgba(15,17,21,.82);backdrop-filter:blur(10px);border:1px solid rgba(201,167,95,.5);color:var(--acc2);font-weight:700;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  #goHome:hover{background:rgba(201,167,95,.2)}
+  #goHome span{font-size:16px}
+  .preview .wait{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut);font-size:15px;
+    background:radial-gradient(600px 300px at 50% 40%,rgba(201,167,95,.12),transparent 70%),#1a1d23}
+  .preview .wait b{display:block;color:var(--acc2);font-size:18px;margin-bottom:6px}
+  .btn.off{opacity:.45;pointer-events:none}
+</style>
+<script>
+(function(){
+  var q=location.search,a=document.getElementById('goHome');
+  if(/[?&]embed\b/.test(q))a.style.display='none';
+  else{var m=/[?&]lang=(en|ko)\b/.exec(q),l=m?m[1]:null;try{if(!l)l=localStorage.getItem('me_lang');}catch(e){}
+    a.href='../?lang='+(l==='en'?'en':'ko')+'#film';}
+  // viewer.html(3D 가상공간)이 아직 없으면 빈 화면 대신 안내 표시
+  fetch('viewer.html',{method:'HEAD',cache:'no-store'}).then(function(r){if(!r.ok)throw 0;}).catch(function(){
+    var p=document.querySelector('.preview'),f=p&&p.querySelector('iframe');
+    if(f){f.remove();p.insertAdjacentHTML('afterbegin','<div class="wait"><div><b>3D 가상공간 준비 중</b>가상공간 화면(viewer.html)을 곧 올릴 예정입니다.</div></div>');}
+    document.querySelectorAll('a[href="viewer.html"]').forEach(function(x){x.classList.add('off');x.removeAttribute('href');x.title='준비 중';});
+  });
+})();
+</script>
+</body>
+</html>
