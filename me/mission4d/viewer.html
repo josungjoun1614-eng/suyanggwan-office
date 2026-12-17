@@ -967,7 +967,8 @@ const sideSegs = [];                                   // 사람 배치 시 벽 
     for (let i = 0; i < q.length - 1; i++) {
       const a = q[i], b = q[i + 1], L = a.distanceTo(b), d = b.clone().sub(a).normalize();
       const m = a.clone().lerp(b, .5), da = m.clone().addScaledVector(d, -4), db = m.clone().addScaledVector(d, 4);
-      if (L > 12) { wall(a, da); wallWithDoor(da, db, 1.8, vc); wall(db, b); } else wall(a, b);
+      const roomDepth = hitOuter(m, ns[i]), backDepth = hitOuter(m, ns[i].clone().negate());   // 실 쪽·복도 쪽 모두 외벽까지 2.5m 이상일 때만 문
+      if (L > 12 && roomDepth > 2.5 && backDepth > 2.5) { wall(a, da); wallWithDoor(da, db, 1.8, vc); wall(db, b); } else wall(a, b);
       // 실 구획 벽: 약 9m 간격으로 외벽까지
       const k = Math.floor(L / 9);
       for (let j = 1; j <= k; j++) {
@@ -992,10 +993,10 @@ const seatSpots = [];
 for (let k = 0; k < TIERS; k++) {
   const off = 1.1 * k + 0.6, h = 0.45 * (k + 1);
   for (let i = 0; i < arc.length - 1; i++) {
+    if (i === 0 || i === arc.length - 2 || isAisle(i)) continue;   // 양 끝 칸(사이드 통로 문)·통로 칸(스탠드 뒷면 문) — 문 앞을 비움
     const a = arc[i], b = arc[i + 1];
     const A = a.clone().add(a.clone().sub(vc).normalize().multiplyScalar(off)), B = b.clone().add(b.clone().sub(vc).normalize().multiplyScalar(off));
     add(wallSeg(A, B, h, 1.15, M.precast), 'seat', 'seat', { collide: true });
-    if (isAisle(i)) continue;
     const L = A.distanceTo(B), n = Math.floor(L / 0.52);
     for (let s = 0; s < n; s++) {
       const p = A.clone().lerp(B, (s + .5) / n), dir = vc.clone().sub(p).normalize();
@@ -1047,8 +1048,11 @@ function room(cx, cy, wpx, dpx, mat, h, name, rot = 0) {
   add(m, 'wall', 'core', { collide: true }); if (name) label(name, c.x, h + 0.8, c.y);
   return { c, w, d };
 }
-room(535, 815, 95, 75, M.core, H, '계단실-10 (143)', 0.7);
-room(1710, 800, 80, 95, M.core, H, '계단실-11 (144)', -0.7);
+{ // 계단실-11: 화장실(남) 북서 사선벽과 나란히, 남측 면을 그 벽과 한 면으로
+  const a = P(1595, 878), b = P(1700, 838), ang = Math.atan2(b.y - a.y, b.x - a.x), n = new THREE.Vector2(-Math.sin(ang), Math.cos(ang));
+  const w = 80 / SX, d = 95 / SZ, c0 = P(1710, 800), c = c0.clone().addScaledVector(n, -d / 2 - c0.clone().sub(a).dot(n));
+  const m = new THREE.Mesh(boxGeo(w, H, d), M.core); m.position.set(c.x, H / 2, c.y); m.rotation.y = -ang;
+  add(m, 'wall', 'core', { collide: true }); label('계단실-11 (144)', c.x, H + 0.8, c.y); }
 // 화장실 — 1층 도면 외곽선 그대로 (계단실 옆 사선벽 + 엘리베이터 승강로 바로 위)
 function polyRoom(px, h, name) {
   const pts = px.map(([x, y]) => P(x, y));
@@ -1059,13 +1063,49 @@ function polyRoom(px, h, name) {
 }
 const WC1F = { W: [[506, 973], [506, 893], [579, 840], [654, 891], [658, 973]],
                E: [[1595, 947], [1595, 878], [1700, 838], [1750, 872], [1750, 947]] };
-polyRoom(WC1F.W, 3.2, '화장실(여) 170');
-polyRoom(WC1F.E, 3.2, '화장실(남) 171');
+{ // 서측(동측과 대칭): 화장실(여) 북동 사선벽 — 계단실-10 면 맞춤, 엘리베이터 2대, 유리문 + 전실
+  const a = P(654, 891), b = P(579, 840), L = a.distanceTo(b), u = b.clone().sub(a).normalize();
+  const cen = WC1F.W.map(([x, y]) => P(x, y)).reduce((q, p) => q.add(p), new THREE.Vector2()).divideScalar(WC1F.W.length);
+  const n = new THREE.Vector2(-u.y, u.x); if (n.dot(cen.clone().sub(a)) < 0) n.negate();          // n: 화장실 안쪽
+  const at = (t, k = 0) => a.clone().addScaledVector(u, t).addScaledVector(n, k);
+  // 계단실-10: 사선벽과 나란히, 바깥쪽에 붙여 한 면으로
+  { const w = 95 / SX, d = 75 / SZ, c0 = P(535, 815), c = c0.clone().addScaledVector(n, -d / 2 - c0.clone().sub(a).dot(n));
+    const m = new THREE.Mesh(boxGeo(w, H, d), M.core); m.position.set(c.x, H / 2, c.y); m.rotation.y = -Math.atan2(u.y, u.x);
+    add(m, 'wall', 'core', { collide: true }); label('계단실-10 (143)', c.x, H + 0.8, c.y); }
+  // 화장실(여) 본체 — 출입문 뒤 전실(깊이 2.5m)
+  const D0 = 0.5, D1 = 1.7, DK = 2.5, poly = WC1F.W.map(([x, y]) => P(x, y));
+  poly.splice(3, 0, at(D1), at(D1, DK), at(D0, DK), at(D0));
+  { const m = slab(poly, [], 0, H, M.core); m.castShadow = m.receiveShadow = true; add(m, 'wall', 'core', { collide: true }); label('화장실(여) 170', cen.x, H + 0.8, cen.y); }
+  add(wallSeg(at(D0), at(D1), H - FF - 2.1, 0.2, M.core, FF + 2.1), 'wall', 'core');
+  door2(at(D0, -0.04), at(D1, -0.04), FF, FF + 2.1, 0.06, 'wall', at((D0 + D1) / 2, -3), true);   // 강화유리 양개문
+  // 엘리베이터 2대 (승강로가 화장실 밖으로 나가지 않게 꼭짓점 쪽에서 물림)
+  const ew = 5.4, ed = 2.5, orig = WC1F.W.map(([x, y]) => P(x, y));
+  let tc = L - 0.1 - ew / 2;
+  while (tc > D1 + 1.0 + ew / 2 && !(inPoly(at(tc + ew / 2 - 0.05, ed - 0.05), orig) && inPoly(at(tc - ew / 2 + 0.05, ed - 0.05), orig))) tc -= 0.1;
+  const ec = at(tc, ed / 2), ev = new THREE.Mesh(boxGeo(ew, H, ed), M.core); ev.position.set(ec.x, H / 2, ec.y); ev.rotation.y = -Math.atan2(u.y, u.x);
+  add(ev, 'wall', 'core', { collide: true }); ev.userData.evDir = n.clone().negate(); ev.userData.evCars = 2;
+  label('EV (2대)', ec.x, H + 0.8, ec.y);
+}
+{ // 화장실(남) 북서 사선벽(계단실-11 쪽): 왼쪽(북동) 엘리베이터 2대, 오른쪽(남서) 화장실 출입문
+  const a = P(1595, 878), b = P(1700, 838), L = a.distanceTo(b), u = b.clone().sub(a).normalize(), n = new THREE.Vector2(-u.y, u.x);   // n: 화장실 안쪽
+  const at = (t, k = 0) => a.clone().addScaledVector(u, t).addScaledVector(n, k);
+  // 화장실(남) 본체 — 출입문 뒤는 파내어 전실(깊이 2.5m)로, 문 위는 인방
+  const D0 = 1.5, D1 = 2.7, DK = 2.5, pts = WC1F.E.map(([x, y]) => P(x, y));
+  pts.splice(2, 0, at(D0), at(D0, DK), at(D1, DK), at(D1));
+  { const m = slab(pts, [], 0, H, M.core); m.castShadow = m.receiveShadow = true; add(m, 'wall', 'core', { collide: true });
+    const c = WC1F.E.map(([x, y]) => P(x, y)).reduce((q, p) => q.add(p), new THREE.Vector2()).divideScalar(WC1F.E.length); label('화장실(남) 171', c.x, H + 0.8, c.y); }
+  add(wallSeg(at(D0), at(D1), H - FF - 2.1, 0.2, M.core, FF + 2.1), 'wall', 'core');
+  const ew = 5.4, ed = 2.5, ec = at(L / 2 + 1.0, ed / 2);   // 벽 가운데 쪽
+  const ev = new THREE.Mesh(boxGeo(ew, H, ed), M.core); ev.position.set(ec.x, H / 2, ec.y); ev.rotation.y = -Math.atan2(u.y, u.x);
+  add(ev, 'wall', 'core', { collide: true }); ev.userData.evDir = n.clone().negate(); ev.userData.evCars = 2;
+  label('EV (2대)', ec.x, H + 0.8, ec.y);
+  door2(at(1.5, -0.04), at(2.7, -0.04), FF, FF + 2.1, 0.06, 'wall', at(2.1, -3), true);   // 강화유리 양개문(폭 1.2m) — 벽면에 붙여 거의 평평하게
+}
 // 엘리베이터 승강로 — 1층 도면의 작은 X 박스 열 (서측 3대, 동측 4대), 문은 남측 복도 쪽
 const evBox1F = (cx, cy, wpx, dpx, name, cars, dir = [0, 1]) => { room(cx, cy, wpx, dpx, M.core, H, name); const m = colliders[colliders.length - 1]; m.userData.evDir = new THREE.Vector2(...dir); m.userData.evCars = cars; };
-evBox1F(566, 990, 100, 24, 'EV (3대)', 3);
+evBox1F(582, 987.5, 152, 29, 'EV (3대)', 3);   // 양 끝 면·북측 면을 화장실(여) 벽에 붙여 한 면으로
 evBox1F(492, 927, 21, 41, 'EV (2대)', 2, [-1, 0]);   // 화장실(여) 서측 X 박스 2칸, 문은 서측 통로
-evBox1F(1675, 969, 136, 32, 'EV (4대)', 4);
+evBox1F(1669, 966, 148, 38, 'EV (4대)', 4);   // 서측 면·북측 면을 화장실(남) 벽에 붙여 한 면으로
 // 검은 X 박스 = 엘리베이터 (서측 2대 문 북측, 동측 2대 문 남측 — 모두 지상1층~지하5층)
 evBox1F(425, 979, 44, 42, 'EV', 1, [0, -1]); evBox1F(475, 979, 50, 42, 'EV', 1, [0, -1]);
 const epsL = { c: P(455, 980), w: 100 / SX, d: 42 / SZ };
@@ -1656,13 +1696,17 @@ add(slab(hall, [], YB, 0.15, M.carpet), 'floor', 'struct', { cast: false });
 
 // 지하 옹벽
 for (let i = 0; i < b1Outer.length; i++) add(wallSeg(b1Outer[i], b1Outer[(i + 1) % b1Outer.length], HB, 0.5, M.wall, YB), 'b1wall', 'struct', { collide: true });
-// 예배실 벽 (약 9m마다 출입문 개구부)
+// 예배실 벽 (약 9m마다 출입문 개구부) — 문 안쪽이 강단이면 문 없이 벽
+const b1Doors = [], stageB1 = [Q(940, 335), Q(1165, 330), ...bez(Q(1165, 440), Q(1050, 500), Q(940, 425), 14)];
 for (let i = 0; i < hall.length; i++) {
   const a = hall[i], b = hall[(i + 1) % hall.length], L = a.distanceTo(b), n = Math.max(1, Math.round(L / 9));
   for (let j = 0; j < n; j++) {
     const p0 = a.clone().lerp(b, j / n), p1 = a.clone().lerp(b, (j + 1) / n);
     if (p0.distanceTo(p1) < 4) { add(wallSeg(p0, p1, HB, 0.3, M.wall, YB), 'b1wall', 'struct', { collide: true }); continue; }
     const m = p0.clone().lerp(p1, .5), dd = p1.clone().sub(p0).normalize();
+    const inner = m.clone().add(hc.clone().sub(m).normalize().multiplyScalar(1.2));
+    if (inPoly(inner, stageB1) || inPoly(m.clone().add(hc.clone().sub(m).normalize().multiplyScalar(0.4)), stageB1)) { add(wallSeg(p0, p1, HB, 0.3, M.wall, YB), 'b1wall', 'struct', { collide: true }); continue; }
+    b1Doors.push(m.clone());
     const g0 = m.clone().addScaledVector(dd, -1.1), g1 = m.clone().addScaledVector(dd, 1.1);
     add(wallSeg(p0, g0, HB, 0.3, M.wall, YB), 'b1wall', 'struct', { collide: true });
     add(wallSeg(g1, p1, HB, 0.3, M.wall, YB), 'b1wall', 'struct', { collide: true });
@@ -1722,6 +1766,12 @@ function fillPews(poly, dir, step = 0.95) {
   let t0 = 1e9, t1 = -1e9, u0 = 1e9, u1 = -1e9;
   poly.forEach(p => { const t = p.dot(d), s = p.dot(u); t0 = Math.min(t0, t); t1 = Math.max(t1, t); u0 = Math.min(u0, s); u1 = Math.max(u1, s); });
   const push = (t, r) => {
+    for (const q of b1Doors) {                         // 출입문 앞 2m 이내 장의자는 문 폭만큼 끊음
+      if (Math.abs(q.dot(d) - t) > 2.0) continue;
+      const qs = q.dot(u), c0 = qs - 1.6, c1 = qs + 1.6;
+      if (c1 <= r[0] || c0 >= r[1]) continue;
+      push(t, [r[0], c0]); push(t, [c1, r[1]]); return;
+    }
     const len = r[1] - r[0]; if (len < 0.9) return;
     const c = d.clone().multiplyScalar(t).add(u.clone().multiplyScalar((r[0] + r[1]) / 2));
     pews.push({ x: c.x, z: c.y, len: len - 0.1, rot: Math.atan2(-d.x, -d.y) });
@@ -1888,7 +1938,7 @@ function wallWithDoor(a, b, s0, dw) {                       // a→b 벽, a에�
   door2(g0, g1, FF2, FF2 + 2.55, 0.3, 'f2wall', vc); doorsF2.push(g0.clone().lerp(g1, .5));
 }
 wallWithDoor(Lw2[0], Lw2[1], 0.9, 2.0);
-wallWithDoor(Le2[0], Le2[1], 0.9, 2.0);
+wallWithDoor(Le2[0], Le2[1], 2.8, 2.0);   // 북쪽 끝은 발코니 난간, 더 남쪽은 객석이 문 앞이라 그 사이 빈 곳에
 w2(Lw2[1], P(680, 1065), H2, 0.3); w2(Le2[1], P(1565, 1065), H2, 0.3);
 label('2층 로비 오픈 (1·2층 통층)', back2[1].x, FF2 + 1.2, (back2[1].y + P(0, 1065).y) / 2);
 
@@ -2385,7 +2435,7 @@ roomF4(700, 725, 90, 55, '공조실-01 (AHU)'); roomF4(800, 760, 70, 40, '창고
 roomF4(1500, 725, 90, 55, '공조실-02 (AHU)'); roomF4(1400, 760, 70, 40, '창고-02');
 roomF4(600, 930, 120, 75, '화장실(여)-01'); roomF4(480, 925, 100, 40, '화장실(남)-01');
 roomF4(1640, 910, 115, 70, '화장실(여)-02'); roomF4(1530, 905, 90, 40, '화장실(남)-02');
-roomF4(975, 885, 90, 70, '실-01'); roomF4(1225, 885, 90, 70, '실-02');
+roomF4(982.5, 885, 75, 70, '실-01'); roomF4(1217.5, 885, 75, 70, '실-02');   // 출입문 앞 2m 확보
 [[700, 790, 912, 955, '영아부 예배실-01'], [1290, 790, 1478, 955, '영아부 예배실-02']].forEach(([x0, y0, x1, y1, n]) => {
   add(slab([P(x0, y0), P(x1, y0), P(x1, y1), P(x0, y1)], [], FF4 + 0.05, 0.012, M.carpet), 'f4int', 'struct', { cast: false });
   label(n, P((x0 + x1) / 2, 0).x, FF4 + 2.6, P(0, (y0 + y1) / 2).y);
