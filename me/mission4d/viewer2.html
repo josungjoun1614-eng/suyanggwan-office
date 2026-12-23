@@ -939,7 +939,8 @@ const TREES = (() => {
   wall(X(3) + 7.2, Y(3), X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true }); wall(X(3), Y(3) + 6, X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 남서 홈 벽
   slab(rect(X(3), Y(3), X(3) + 7.2, Y(3) + 6), LV.F3 - 0.28, 0.3, M.roofT, o);
   slab(rect(X(9) - 6, Y(3), X(9), Y(3) + 6), LV.F3 - 0.28, 0.3, M.roofT, o);
-  polyline([[X(3), Y(10)], ...NORTH_ARC, [X(9), Y(10)]], LV.F2, HALL_TOP - LV.F2, 0.45, M.tie, { ...o, collide: true });
+  polyline([[X(3), Y(10)], ...NORTH_ARC, [X(9), Y(10)]], LV.F2, LV.F3 - LV.F2, 0.45, M.tie, { ...o, collide: true });   // 3층 부분
+  polyline([[X(3), Y(10)], ...NORTH_ARC, [X(9), Y(10)]], LV.F3, HALL_TOP - LV.F3, 0.45, M.tie, { phase: 'f3', lv: 'F3', collide: true });   // 4층 부분 (4층만 볼 때도 연단 뒤 벽이 보이게)
   // E-17: 예배실은 Y4 부터 (앞쪽 실 줄 없음). 방풍실(서)·홀·방풍실(동) → 예배실 출입문 3곳
   hWallDoors(X(3), X(9), Y(4), LV.F2, 4.2, 0.25, M.conc, { ...o, collide: true }, [[26.0, 27.8], [41.4, 45.0], [59.4, 61.2]], { dh: 2.6 });   // 3층: 홀 → 3층 홀 양문(가운데 3.6m) + 방풍실 쪽 양문 2곳
   label('3층 홀', 43.2, 38, LV.F2 + 3.5, 'F2', true);
