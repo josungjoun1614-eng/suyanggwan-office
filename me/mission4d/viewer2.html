@@ -203,7 +203,28 @@ const PHASES = [
 const PH = Object.fromEntries(PHASES.map(p => [p.k, p]));
 const ITEMS = [];          // { obj, phase, lv, layer }
 const colliders = [];
-const DOORS = [];          // 자동문 (걷기에서 가까이 가면 열림)      // Box3 (걷기 충돌)
+const DOORS = [];
+// 여닫이 문: (xa,ya)~(xb,yb) 문 자리, 폭 1.6m 이상이면 양개문. 걷기에서 2.5m 안으로 오면 열림
+function swingDoor(xa, ya, xb, yb, z, o = {}, { glass = false, h = 2.15 } = {}) {
+  const w = Math.hypot(xb - xa, yb - ya), th = Math.atan2(yb - ya, xb - xa), dbl = w >= 1.6;
+  const mat = glass ? M.tglass : (M.doorW || (M.doorW = std(0x9a7b5a, { roughness: 0.6 })));
+  const mk = (hx, hy, base, ang, len) => {
+    const g = new THREE.Group(); g.position.copy(V(hx, hy, z + 0.01)); g.rotation.y = base;
+    const p = new THREE.Mesh(new THREE.BoxGeometry(len - 0.04, h - 0.03, 0.05), mat); p.position.set(len / 2, h / 2, 0); g.add(p);
+    if (glass) for (const [px, py, sx, sy] of [[0.03, h / 2, 0.06, h], [len - 0.05, h / 2, 0.06, h], [len / 2, 0.05, len, 0.1], [len / 2, h - 0.04, len, 0.08]]) { const fr = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.07), M.steel || M.frame); fr.position.set(px, py, 0); g.add(fr); }
+    for (const sd of [-1, 1]) { const hd = new THREE.Mesh(new THREE.BoxGeometry(0.12, glass ? 0.5 : 0.04, 0.04), M.steel || M.frame); hd.position.set(len - 0.12, 1.0, sd * 0.06); g.add(hd); }
+    add(g, { phase: 'fit', lv: 'F1', ...o, layer: 'struct', collide: false, shadow: false });
+    DOORS.push({ leaf: g, open: 0, base, ang, c: V((xa + xb) / 2, (ya + yb) / 2, z) });
+  };
+  if (dbl) { mk(xa, ya, th, Math.PI * 0.47, w / 2); mk(xb, yb, th + Math.PI, -Math.PI * 0.47, w / 2); }
+  else mk(xa, ya, th, Math.PI * 0.47, w);
+}
+// 가로벽(y 고정)에 문 자리(gaps [[x0,x1]...])를 내고 문틀 위 벽 + 문짝
+function hWallDoors(xa, xb, y, z, h, t, mat, o, gaps, { glass = false, dh = 2.2 } = {}) {
+  let a = xa;
+  for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0])) { if (g0 > a + 0.05) wall(a, y, g0, y, z, h, t, mat, o); if (h > dh + 0.05) box(g0, y - t / 2, g1, y + t / 2, z + dh, z + h, mat, { ...o, collide: false }); swingDoor(g0, y, g1, y, z, { phase: o.phase, lv: o.lv }, { glass, h: dh - 0.05 }); a = g1; }
+  if (xb > a + 0.05) wall(a, y, xb, y, z, h, t, mat, o);
+}          // 자동문 (걷기에서 가까이 가면 열림)      // Box3 (걷기 충돌)
 
 function add(obj, { phase = 'f1', lv = 'F1', layer = 'struct', collide = false, shadow = true } = {}) {
   obj.traverse(o => { if (o.isMesh) { o.castShadow = shadow; o.receiveShadow = true; } });
@@ -731,22 +752,23 @@ const TREES = (() => {
       const L = Math.hypot(xb - xa, yb - ya), ux = (xb - xa) / L, uy = (yb - ya) / L; let t = 0;
       for (const [g0, g1] of [...gaps, [L, L]]) { if (g0 > t + 0.05) wall(xa + ux * t, ya + uy * t, xa + ux * g0, ya + uy * g0, GL, H, T, M.paint, pw);
         if (g1 < L) box(Math.min(xa + ux * g0, xa + ux * g1) - (uy ? 0.08 : 0), Math.min(ya + uy * g0, ya + uy * g1) - (ux ? 0.08 : 0), Math.max(xa + ux * g0, xa + ux * g1) + (uy ? 0.08 : 0), Math.max(ya + uy * g0, ya + uy * g1) + (ux ? 0.08 : 0), GL + 2.2, GL + H, M.paint, o);   // 문 위 벽
+        if (g1 < L) swingDoor(xa + ux * g0, ya + uy * g0, xa + ux * g1, ya + uy * g1, GL, { phase: 'fit', lv: 'B1' });
         t = g1; } };
     const R = (x, y, n) => label(n, x, y, GL + 3, 'B1');
     // 서측 창고 2칸 + 주방 + 식당
     P(3.4, 4.6, 3.4, 16.5, [[1.6, 2.6], [8.6, 9.6]]);  P(-0.9, 11.9, 3.4, 11.9);   R(1.2, 14.3, '냉동창고'); R(1.2, 8.3, '부식창고');
     P(14.7, 3.6, 14.7, 16.5, [[5.6, 7.4]]);              R(9, 10, '주방');
-    P(36.5, 2.6, 36.5, 11.2, [[0.3, 2.3]]);              R(25.5, 9, '식당');
+    P(36.5, 2.6, 36.5, 11.2, [[6.4, 8.2]]);              R(25.5, 9, '식당');
     P(-0.9, 16.5, 31.2, 16.5, [[26.0, 27.6]]);
     // 북측 창고 (서쪽 계단실 앞)
     P(22.0, 16.5, 22.0, 22.2);                           R(26.6, 18.8, '창고');
     // 주출입구홀 + 방풍실 (유리)
     const gw = { phase: 'skin', lv: 'B1', shadow: false };
     for (const [xa, ya, xb, yb] of [[40.5, 8.2, 40.5, 11.6], [47.6, 8.2, 47.6, 11.6], [40.5, 11.6, 42.9, 11.6], [45.2, 11.6, 47.6, 11.6]]) { wall(xa, ya, xb, yb, GL, 2.6, 0.06, M.tglass, { ...gw, collide: true }); wall(xa, ya, xb, yb, GL + 2.6, 0.12, 0.1, M.steel, gw); }
-    box(40.5, 8.2, 47.6, 11.6, GL + 2.6, GL + 2.75, M.steel, gw);   R(44, 9.8, '방풍실'); R(44, 15, '주출입구홀');
+    box(40.5, 8.2, 47.6, 11.6, GL + 2.6, GL + 2.75, M.steel, gw); swingDoor(42.9, 11.6, 45.2, 11.6, GL, { phase: 'fit', lv: 'B1' }, { glass: true, h: 2.5 });   // 방풍실 → 홀 유리 양개문   R(44, 9.8, '방풍실'); R(44, 15, '주출입구홀');
     // 동측: 관리실 · 화장실(여) · 샤워실(남) · 탈의실(남·여) · 샤워실(여)
     P(51, 9.3, 51, 15.4, [[4.4, 5.8]]);
-    P(51, 15.4, 79.2, 15.4, [[8.1, 9.5], [15.6, 16.6], [19.2, 20.2], [23.4, 24.6]]);
+    P(51, 15.4, 79.2, 15.4, [[15.6, 16.6], [19.2, 20.2], [23.4, 24.6]]);
     for (const [x, g] of [[54.7, [[1.6, 2.6]]], [58.2, []], [65.7, [[3.0, 4.0]]], [68.9, []], [72.4, [[3.0, 4.0]]]]) P(x, 9.3, x, 15.4, g);
     R(52.9, 12.4, '관리실'); R(56.4, 12.4, '화장실 (여)'); R(62, 12.4, '샤워실 (남)'); R(67.3, 12.4, '탈의실 (남)'); R(70.6, 12.4, '탈의실 (여)'); R(75.8, 12.4, '샤워실 (여)');
     P(63.2, 15.4, 63.2, 18.9); P(63.2, 18.9, 79.2, 18.9);   R(60.4, 17.2, '화장실 (남)');
@@ -770,11 +792,11 @@ const TREES = (() => {
   const RD = Y(1) + 6.3, pc = { ...o, collide: true };
   for (const [xs, n0] of [[X(1), 1], [50.4, 9]]) {
     for (let k = 0; k <= 8; k++) wall(xs + 3.6 * k, Y(1), xs + 3.6 * k, RD, 0, 5.0, 0.2, M.conc, pc);                     // 실 사이 벽
-    for (let k = 0; k < 8; k++) { const xa = xs + 3.6 * k; wall(xa, RD, xa + 2.5, RD, 0, 5.0, 0.15, M.paint, pc); box(xa + 2.5, RD - 0.08, xa + 3.5, RD + 0.08, 2.2, 5.0, M.paint, o); wall(xa + 3.5, RD, xa + 3.6, RD, 0, 5.0, 0.15, M.paint, pc);   // 복도 쪽 벽 + 문
+    for (let k = 0; k < 8; k++) { const xa = xs + 3.6 * k; wall(xa, RD, xa + 2.2, RD, 0, 5.0, 0.15, M.paint, pc); box(xa + 2.2, RD - 0.08, xa + 3.4, RD + 0.08, 2.2, 5.0, M.paint, o); swingDoor(xa + 2.2, RD, xa + 3.4, RD, 0, o); wall(xa + 3.4, RD, xa + 3.6, RD, 0, 5.0, 0.15, M.paint, pc);   // 복도 쪽 벽 + 문
       label(`실-${n0 + k}`, xa + 1.8, Y(1) + 3.2, 3.6, 'F1'); }
   }
   wall(X(1), RD, X(1), Y(3), 0, 5.0, 0.2, M.conc, pc);   label('옥외계단 (주차장→2층)', 3.6, 11, 3, 'F1');
-  wall(0, Y(2), LOBBY[0], Y(2), 0, 5.0, 0.2, M.conc, { ...o, collide: true }); wall(LOBBY[2], Y(2), X(11), Y(2), 0, 5.0, 0.2, M.conc, { ...o, collide: true });
+  hWallDoors(0, LOBBY[0], Y(2), 0, 5.0, 0.2, M.conc, { ...o, collide: true }, [[27.0, 28.2], [33.4, 34.8]]); hWallDoors(LOBBY[2], X(11), Y(2), 0, 5.0, 0.2, M.conc, { ...o, collide: true }, [[53.2, 54.6], [59.8, 61.0]]);   // 복도 → 계단실·화장실 문 (평면도)
   wall(0, Y(1), 0, Y(3), 0, 5.4, 0.4, M.paint, { ...o, collide: true }); wall(X(11), Y(1), X(11), Y(3), 0, 5.4, 0.4, M.paint, { ...o, collide: true });
   wall(0, Y(3), X(3), Y(3), 0, 5.4, 0.3, M.paint, { ...o, collide: true }); wall(X(9), Y(3), X(11), Y(3), 0, 5.4, 0.3, M.paint, { ...o, collide: true });
   ribbon(0, 33.6, Y(1), 0, 'F1', 'f1'); ribbon(LOBBY[2], X(11), Y(1), 0, 'F1', 'f1');
@@ -786,7 +808,7 @@ const TREES = (() => {
   wall(X(3), Y(10), X(9), Y(10), 0, LV.F2, 0.5, M.tie, { ...o, collide: true });
   const yr0 = Y(4), yr1 = Y(5) - 1.8;   // 실 줄 (복도 1.8m)
   for (const x of [30.2, 39.2, 47.8, 53.5, 60]) wall(x, yr0, x, yr1, 0, LV.F2, 0.2, M.paint, pc);
-  { let a = X(3); for (const b of [30.2, 39.2, 47.8, 53.5, 60, X(9)]) { wall(a, yr1, b - 2.2, yr1, 0, LV.F2, 0.2, M.paint, pc); box(b - 2.2, yr1 - 0.1, b - 1.2, yr1 + 0.1, 2.2, LV.F2, M.paint, o); wall(b - 1.2, yr1, b, yr1, 0, LV.F2, 0.2, M.paint, pc); a = b; } }   // 복도 쪽 벽 + 실마다 문
+  { let a = X(3); for (const b of [30.2, 39.2, 47.8, 53.5, 60, X(9)]) { wall(a, yr1, b - 2.4, yr1, 0, LV.F2, 0.2, M.paint, pc); box(b - 2.4, yr1 - 0.1, b - 1.2, yr1 + 0.1, 2.2, LV.F2, M.paint, o); swingDoor(b - 2.4, yr1, b - 1.2, yr1, 0, o); wall(b - 1.2, yr1, b, yr1, 0, LV.F2, 0.2, M.paint, pc); a = b; } }   // 복도 쪽 벽 + 실마다 문
   [[25.9, '실'], [34.7, '실'], [43.5, '실'], [50.6, '실'], [56.7, '실'], [62.4, '실']].forEach(([x, n]) => label(n, x, (yr0 + yr1) / 2, 3.4, 'F1'));
   wall(X(3), Y(6), X(9), Y(6), 0, LV.F2, 0.25, M.conc, { ...o, collide: true });   label('로비 (홀 앞)', 43.2, (Y(5) + Y(6)) / 2, 3.4, 'F1');
   wall(46.2, Y(6), 46.2, Y(10), 0, LV.F2, 0.4, M.conc, { ...o, collide: true });   // 가운데 벽 (PIT)
@@ -843,12 +865,12 @@ const TREES = (() => {
   const RD = Y(1) + 6.3, pc = { ...o, collide: true }, Z = LV.F2;   // 3층(옛 2층) 평면도: 실-1~16, 복도 1.8m
   for (const [xs, n0] of [[X(1), 1], [50.4, 9]]) {
     for (let k = 0; k <= 8; k++) wall(xs + 3.6 * k, Y(1), xs + 3.6 * k, RD, Z, 5.0, 0.2, M.conc, pc);
-    for (let k = 0; k < 8; k++) { const xa = xs + 3.6 * k; wall(xa, RD, xa + 2.5, RD, Z, 5.0, 0.15, M.paint, pc); box(xa + 2.5, RD - 0.08, xa + 3.5, RD + 0.08, Z + 2.2, Z + 5.0, M.paint, o); wall(xa + 3.5, RD, xa + 3.6, RD, Z, 5.0, 0.15, M.paint, pc);
+    for (let k = 0; k < 8; k++) { const xa = xs + 3.6 * k; wall(xa, RD, xa + 2.2, RD, Z, 5.0, 0.15, M.paint, pc); box(xa + 2.2, RD - 0.08, xa + 3.4, RD + 0.08, Z + 2.2, Z + 5.0, M.paint, o); swingDoor(xa + 2.2, RD, xa + 3.4, RD, Z, o); wall(xa + 3.4, RD, xa + 3.6, RD, Z, 5.0, 0.15, M.paint, pc);
       label(`실-${n0 + k}`, xa + 1.8, Y(1) + 3.2, Z + 3.6, 'F2'); }
   }
   wall(X(1), Y(1), X(1), RD, Z, 5.0, 0.2, M.conc, pc); box(X(1) - 0.1, RD - 0.6, X(1) + 0.1, RD + 0.4, Z + 2.2, Z + 5, M.paint, o);   label('실 (서쪽 끝)', 3.6, 10, Z + 3.2, 'F2');
   label('로비', 43.2, 11, Z + 3.2, 'F2');
-  wall(0, Y(2), LOBBY[0], Y(2), LV.F2, 5.0, 0.2, M.conc, { ...o, collide: true }); wall(LOBBY[2], Y(2), X(11), Y(2), LV.F2, 5.0, 0.2, M.conc, { ...o, collide: true });
+  hWallDoors(0, LOBBY[0], Y(2), LV.F2, 5.0, 0.2, M.conc, { ...o, collide: true }, [[27.0, 28.2], [33.4, 34.8]]); hWallDoors(LOBBY[2], X(11), Y(2), LV.F2, 5.0, 0.2, M.conc, { ...o, collide: true }, [[53.2, 54.6], [59.8, 61.0]]);   // 복도 → 계단실·화장실 문 (평면도)
   wall(0, Y(1), 0, Y(3), LV.F2, 5.4, 0.4, M.paint, { ...o, collide: true }); wall(X(11), Y(1), X(11), Y(3), LV.F2, 5.4, 0.4, M.paint, { ...o, collide: true });
   wall(0, Y(3), X(3), Y(3), LV.F2, 5.4, 0.3, M.paint, { ...o, collide: true }); wall(X(9), Y(3), X(11), Y(3), LV.F2, 5.4, 0.3, M.paint, { ...o, collide: true });
   ribbon(0, 33.6, Y(1), LV.F2, 'F2', 'f2'); ribbon(LOBBY[2], X(11), Y(1), LV.F2, 'F2', 'f2');
@@ -860,7 +882,7 @@ const TREES = (() => {
   wall(X(3), YN2, X(9), YN2, LV.F2, 3.6, 0.25, M.conc, { ...o, collide: true });
   for (const x of [33.9, 51.9, 56.1, 62]) wall(x, YN2, x, Y(10) + 2.8, LV.F2, 3.6, 0.2, M.paint, { ...o, collide: true });
   [[27.8, '실'], [43, '실'], [54, '계단'], [59, '실'], [63.4, '실']].forEach(([x, n]) => label(n, x, YN2 + 4, LV.F2 + 3.2, 'F2'));
-  wall(X(3), Y(3), X(9), Y(3), LV.F2, LV.F3 - LV.F2, 0.4, M.tie, { ...o, collide: true }); wall(X(3) + 7.2, Y(3), X(9) - 6, Y(3), LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 노출콘크리트 폼타이
+  wall(X(3), Y(3), X(9), Y(3), LV.F2, LV.F3 - LV.F2, 0.4, M.tie, { ...o, collide: true }); hWallDoors(X(3) + 7.2, X(9) - 6, Y(3), LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { phase: 'f3', lv: 'F3', collide: true }, [[41.4, 45.0]], { glass: true, dh: 2.5 });   // 4층 데크 → 로비 유리 양개문   // 노출콘크리트 폼타이
   wall(X(9) - 6, Y(3), X(9) - 6, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 남동 홈 서측 벽 (드론 사진)
   wall(X(3) + 7.2, Y(3), X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true }); wall(X(3), Y(3) + 6, X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 남서 홈 벽
   slab(rect(X(3), Y(3), X(3) + 7.2, Y(3) + 6), LV.F3 - 0.28, 0.3, M.roofT, o);
@@ -869,11 +891,11 @@ const TREES = (() => {
   const YS2 = Y(4) + 5.4;   // 평면도: 예배실 남벽 (그 앞 실 줄)
   for (const [a, b] of [[X(3), 25.4], [27.6, 41.2], [45.2, 58.8], [61, X(9)]]) wall(a, YS2, b, YS2, LV.F2, 4.2, 0.25, M.conc, { ...o, collide: true });   // 출입문 3곳 (가운데 양개문 4m, 양옆 2.2m)
   for (const x of [27.6, 33.6, 39.6, 46.8, 52.8, 58.8]) wall(x, Y(4), x, YS2, LV.F2, 4.2, 0.2, M.paint, { ...o, collide: true });
-  wall(X(3), Y(4), 39.6, Y(4), LV.F2, 4.2, 0.2, M.paint, { ...o, collide: true }); wall(46.8, Y(4), X(9), Y(4), LV.F2, 4.2, 0.2, M.paint, { ...o, collide: true });
+  hWallDoors(X(3), 39.6, Y(4), LV.F2, 4.2, 0.2, M.paint, { ...o, collide: true }, [[23.2, 24.4], [30.0, 31.2], [37.6, 38.8]]); hWallDoors(46.8, X(9), Y(4), LV.F2, 4.2, 0.2, M.paint, { ...o, collide: true }, [[49.2, 50.4], [57.3, 58.5], [62.0, 63.2]]);   // 예배실 앞 실 문
   [[30.6, '실'], [36.6, '실'], [49.8, '실'], [55.8, '실']].forEach(([x, n]) => label(n, x, Y(4) + 2.7, LV.F2 + 3, 'F2'));
   label('대예배실 (3F)', 43.2, 38, LV.F2 + 7, 'F2', true);  label('예배실 입구', 43.2, Y(4) + 2.7, LV.F2 + 3, 'F2');
   // 출입문 개구부 표현(로비 → 예배실)
-  for (const [a, b] of [[25.4, 27.6], [41.2, 45.2], [58.8, 61]]) box(a, YS2 - 0.15, b, YS2 + 0.15, LV.F2 + 2.4, LV.F2 + 4.2, M.conc, o);   // 문 위 벽
+  for (const [a, b] of [[25.4, 27.6], [41.2, 45.2], [58.8, 61]]) { box(a, YS2 - 0.15, b, YS2 + 0.15, LV.F2 + 2.4, LV.F2 + 4.2, M.conc, o); swingDoor(a, YS2, b, YS2, LV.F2, o, { h: 2.35 }); }   // 예배실 출입문   // 문 위 벽
 }
 
 /* ================= 예배석·강단 (2층) ================= */
@@ -909,15 +931,9 @@ const TREES = (() => {
   polyline([[X(3) + BW, YG], [X(3) + BW, YB], ...LOFT, [X(9) - BW, YB], [X(9) - BW, YG]], LV.F3, railH, 0.06, M.glass, gl);   // 유리 난간
   polyline([[X(3) + BW, YG], [X(9) - BW, YG]], LV.F3, railH, 0.06, M.glass, gl);
   slab(rect(X(3), Y(3), X(9), Y(4)), LV.F3 - 0.3, 0.3, M.floor, o);
-  wall(X(3) + 7.2, Y(4), 39.6, Y(4), LV.F3, 3.6, 0.25, M.conc, { ...o, collide: true }); wall(46.8, Y(4), X(9) - 6, Y(4), LV.F3, 3.6, 0.25, M.conc, { ...o, collide: true });   // 로비 → 갤러리 출입문 (가운데)
-  box(39.6, Y(4) - 0.12, 46.8, Y(4) + 0.12, LV.F3 + 2.4, LV.F3 + 3.6, M.conc, o);
+  hWallDoors(X(3) + 7.2, X(9) - 6, Y(4), LV.F3, 3.6, 0.25, M.conc, { ...o, collide: true }, [[41.4, 45.0]], { dh: 2.4 });   // 로비 → 갤러리 양개문 (가운데)
   label('4층 발코니 (서)', X(3) + 0.85, 42, LV.F3 + 2, 'F3'); label('4층 발코니 (동)', X(9) - 0.85, 42, LV.F3 + 2, 'F3');
   label('남측 갤러리', 43.2, Y(4) + 2.7, LV.F3 + 2, 'F3'); label('북측 발코니', 44.6, 65.5, LV.F3 + 2, 'F3'); label('4층 로비', 43.2, (Y(3) + Y(4)) / 2, LV.F3 + 2.5, 'F3');
-  // 갤러리 좌석 (남측 갤러리, 강단을 향함)
-  const g = new THREE.BoxGeometry(4.4, 0.8, 0.5), ys = [Y(4) + 1.6, Y(4) + 2.7, Y(4) + 3.8], xs = [27.2, 32.2, 37.2, 49.2, 54.2, 59.2];
-  const inst = new THREE.InstancedMesh(g, M.pew, ys.length * xs.length); let k = 0; const mtx = new THREE.Matrix4();
-  for (const y of ys) for (const x of xs) { mtx.makeTranslation(...V(x, y, LV.F3 + 0.4).toArray()); inst.setMatrixAt(k++, mtx); }
-  inst.castShadow = true; add(inst, { phase: 'fit', lv: 'F3', layer: 'seat' });
 }
 
 /* ================= 지붕·돔 (드론 사진: 불투명 지오데식 돔 + 드럼 + 정상 환기구 6개) ================= */
@@ -1112,7 +1128,7 @@ function refresh() {
   const lvi = LV_ORDER.indexOf(state.lv);
   for (const it of ITEMS) {
     let vis = state.t >= it.t && state.layers[it.layer] !== false;
-    if (state.lv !== 'all') vis = vis && (it.lv === state.lv || (it.lv === 'site' && state.lv !== 'B1') || (it.layer !== 'label' && it.layer !== 'land' && LV_ORDER.indexOf(it.lv) < lvi && it.lv !== 'site'));
+    if (state.lv !== 'all') vis = vis && (it.lv === state.lv || (it.lv === 'site' && state.lv !== 'B1') || (it.layer !== 'label' && it.layer !== 'land' && it.layer !== 'seat' && LV_ORDER.indexOf(it.lv) < lvi && it.lv !== 'site'));
     if (it.layer === 'label' && state.lv === 'all' && !it.major) vis = false;
     if (it.phase === 'earth' && it.layer === 'land') vis = state.t >= it.t && state.t < PH.b1.e;
     it.obj.visible = vis;
@@ -1184,7 +1200,7 @@ document.getElementById('reset').onclick = () => {
 function blocked(p) {
   for (const c of colliders) {
     if (!c.item.obj.visible) continue; const b = c.box;
-    if (p.x > b.min.x - 0.3 && p.x < b.max.x + 0.3 && p.z > b.min.z - 0.3 && p.z < b.max.z + 0.3 && b.max.y > walkFloor + 0.3 && b.min.y < walkFloor + 1.8) return true;
+    if (p.x > b.min.x - 0.22 && p.x < b.max.x + 0.22 && p.z > b.min.z - 0.22 && p.z < b.max.z + 0.22 && b.max.y > walkFloor + 0.3 && b.min.y < walkFloor + 1.8) return true;
   }
   return false;
 }
@@ -1209,7 +1225,7 @@ function loop() {
   } else orbit.update();
   for (const d of DOORS) {   // 자동문: 걷는 사람이 2.5m 안에 오면 열고, 멀어지면 닫음
     const near = walking && Math.hypot(camera.position.x - d.c.x, camera.position.z - d.c.z) < 2.5 && Math.abs(camera.position.y - 1.6 - d.c.y) < 1;
-    d.open = THREE.MathUtils.clamp(d.open + (near ? 1 : -1) * dt * 2.2, 0, 1); d.leaf.rotation.y = d.ang * d.open * d.open * (3 - 2 * d.open);
+    d.open = THREE.MathUtils.clamp(d.open + (near ? 1 : -1) * dt * 2.2, 0, 1); d.leaf.rotation.y = (d.base || 0) + d.ang * d.open * d.open * (3 - 2 * d.open);
   }
   renderer.render(scene, camera); labelRenderer.render(scene, camera);
   requestAnimationFrame(loop);
