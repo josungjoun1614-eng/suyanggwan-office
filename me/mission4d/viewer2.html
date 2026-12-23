@@ -202,7 +202,8 @@ const PHASES = [
 ];
 const PH = Object.fromEntries(PHASES.map(p => [p.k, p]));
 const ITEMS = [];          // { obj, phase, lv, layer }
-const colliders = [];      // Box3 (걷기 충돌)
+const colliders = [];
+const DOORS = [];          // 자동문 (걷기에서 가까이 가면 열림)      // Box3 (걷기 충돌)
 
 function add(obj, { phase = 'f1', lv = 'F1', layer = 'struct', collide = false, shadow = true } = {}) {
   obj.traverse(o => { if (o.isMesh) { o.castShadow = shadow; o.receiveShadow = true; } });
@@ -723,11 +724,38 @@ const TREES = (() => {
   polyline([[-1.6, Y(3) - 0.2], ...CURVE], 0, 0.9, 0.3, M.parapet, { phase: 'skin', lv: 'F1', collide: true });   // 서측면까지 감싸는 난간
   for (const [y, n] of [[Y(1) + 2.5, 2], [Y(3) - 5.5, 1]]) for (let k = 0; k < n; k++) box(-1.3, y + k * 1.2, -0.45, y + k * 1.2 + 0.9, 0, 0.75, M.acu, { phase: 'f1', lv: 'F1' });   // 사진: 서측 데크 위 실외기
   label('데크 (저층부 지붕)', 12, 3.5, 1.6, 'F1', true);
-  // 실 구획 (지하층 평면도: 서측 기계실, 중앙 홀, 동측 전기·설비실)
-  box(1, 7.5, 14.4, 15, GL, GL + 4.2, M.core, { ...o, layer: 'core', collide: true }); label('기계실', 7.5, 11, GL + 5, 'B1');
-  box(66, 9.8, 78.5, 15.5, GL, GL + 4.2, M.core, { ...o, layer: 'core', collide: true }); label('전기·설비실', 72, 12, GL + 5, 'B1');
-  box(52, 9.8, 61, 14, GL, GL + 4.2, M.core, { ...o, layer: 'core', collide: true }); label('창고', 56.5, 11, GL + 5, 'B1');
-  label('저층부 홀 (유리면)', 20, 5, GL + 3, 'B1'); label('주출입 로비', 43, 4, GL + 3, 'B1');
+  // 실 구획 — 1층(옛 지하층) 전열·전력간선 설비 평면도(E-15) 기준
+  //   서측: 냉동창고·부식창고 → 주방 → 식당 / 북측: 창고·계단 / 중앙: 주출입구홀 + 방풍실 + EV / 동측: 관리실·화장실·샤워실·탈의실
+  { const pw = { ...o, layer: 'struct', collide: true }, H = 4.2, T = 0.15;
+    const P = (xa, ya, xb, yb, gaps = []) => {   // 칸막이벽 (gaps = 문 자리 [시작, 끝], 벽 방향 거리)
+      const L = Math.hypot(xb - xa, yb - ya), ux = (xb - xa) / L, uy = (yb - ya) / L; let t = 0;
+      for (const [g0, g1] of [...gaps, [L, L]]) { if (g0 > t + 0.05) wall(xa + ux * t, ya + uy * t, xa + ux * g0, ya + uy * g0, GL, H, T, M.paint, pw);
+        if (g1 < L) box(Math.min(xa + ux * g0, xa + ux * g1) - (uy ? 0.08 : 0), Math.min(ya + uy * g0, ya + uy * g1) - (ux ? 0.08 : 0), Math.max(xa + ux * g0, xa + ux * g1) + (uy ? 0.08 : 0), Math.max(ya + uy * g0, ya + uy * g1) + (ux ? 0.08 : 0), GL + 2.2, GL + H, M.paint, o);   // 문 위 벽
+        t = g1; } };
+    const R = (x, y, n) => label(n, x, y, GL + 3, 'B1');
+    // 서측 창고 2칸 + 주방 + 식당
+    P(3.4, 4.6, 3.4, 16.5, [[1.6, 2.6], [8.6, 9.6]]);  P(-0.9, 11.9, 3.4, 11.9);   R(1.2, 14.3, '냉동창고'); R(1.2, 8.3, '부식창고');
+    P(14.7, 3.6, 14.7, 16.5, [[5.6, 7.4]]);              R(9, 10, '주방');
+    P(36.5, 2.6, 36.5, 11.2, [[0.3, 2.3]]);              R(25.5, 9, '식당');
+    P(-0.9, 16.5, 24.6, 16.5, [[18.2, 19.8]]);
+    // 북측 창고 (서쪽 계단실 앞)
+    P(30.4, 16.5, 36.9, 16.5, [[1.2, 2.6]]);             R(33.6, 18.8, '창고');
+    // 주출입구홀 + 방풍실 (유리)
+    const gw = { phase: 'skin', lv: 'B1', shadow: false };
+    for (const [xa, ya, xb, yb] of [[40.5, 8.2, 40.5, 11.6], [47.6, 8.2, 47.6, 11.6], [40.5, 11.6, 42.9, 11.6], [45.2, 11.6, 47.6, 11.6]]) { wall(xa, ya, xb, yb, GL, 2.6, 0.06, M.tglass, { ...gw, collide: true }); wall(xa, ya, xb, yb, GL + 2.6, 0.12, 0.1, M.steel, gw); }
+    box(40.5, 8.2, 47.6, 11.6, GL + 2.6, GL + 2.75, M.steel, gw);   R(44, 9.8, '방풍실'); R(44, 15, '주출입구홀');
+    // 동측: 관리실 · 화장실(여) · 샤워실(남) · 탈의실(남·여) · 샤워실(여)
+    P(51, 9.3, 51, 15.4, [[4.4, 5.8]]);
+    P(51, 15.4, 79.2, 15.4, [[8.1, 9.5], [15.6, 16.6], [19.2, 20.2], [23.4, 24.6]]);
+    for (const [x, g] of [[54.7, [[1.6, 2.6]]], [58.2, []], [65.7, [[3.0, 4.0]]], [68.9, []], [72.4, [[3.0, 4.0]]]]) P(x, 9.3, x, 15.4, g);
+    R(52.9, 12.4, '관리실'); R(56.4, 12.4, '화장실 (여)'); R(62, 12.4, '샤워실 (남)'); R(67.3, 12.4, '탈의실 (남)'); R(70.6, 12.4, '탈의실 (여)'); R(75.8, 12.4, '샤워실 (여)');
+    P(63.2, 15.4, 63.2, 18.9); P(63.2, 18.9, 79.2, 18.9);   R(60.4, 17.2, '화장실 (남)');
+    // 가구·설비 (간단히): 식당 식탁, 주방 조리대, 샤워 칸막이
+    const fu = { phase: 'fit', lv: 'B1', layer: 'seat' };
+    for (let x = 17; x < 34; x += 3.2) for (let y = 4.5; y < 15; y += 2.4) { if (y < 3.2 + (x - 14.7) * 0.02) continue; box(x, y, x + 1.8, y + 0.8, GL + 0.72, GL + 0.76, M.wood || M.paint, fu); for (const dx of [0.1, 1.62]) for (const dy of [0.05, 0.67]) box(x + dx, y + dy, x + dx + 0.08, y + dy + 0.08, GL, GL + 0.72, M.steel, fu); }
+    box(4.2, 15.6, 14, 16.4, GL, GL + 0.9, M.steel, fu); box(13.8, 7.6, 14.6, 15.4, GL, GL + 0.9, M.steel, fu); box(6.5, 9, 11.5, 11, GL, GL + 0.9, M.steel, fu);   // 조리대
+    for (const [xa, xb] of [[58.2, 65.7], [72.4, 79.2]]) for (let x = xa + 1.4; x < xb - 0.5; x += 1.4) box(x - 0.03, 9.6, x + 0.03, 11.4, GL, GL + 2, M.paint, fu);   // 샤워 칸막이
+  }
   for (const x of [X(2), X(3), X(4), X(7), X(8), X(9), X(10)]) col(x, Y(2), GL, 5, 'b1', 'B1');
 }
 
@@ -982,16 +1010,29 @@ const DOME = { cx: X(6), cy: 46.4, a: 20.3, b: 20.3, rise: 8.4, drum: 2.8 };   /
   // 팔각 탑 뒤 렉산 볼트 유리실 (사진 '3층지봉옥상3': 스테인리스 틀 유리벽 위에 낮은 렉산 볼트, 서쪽 면 가운데 양개문, 남쪽 끝은 EV탑에 붙음)
   { const x0 = TOWER.x - 1.95, x1 = TOWER.x + 1.95, y0 = TOWER.y + TOWER.r - 0.4, y1 = Y(3), H = 2.3, zb = LV.F3, zt = LV.F3 + H, ym = (y0 + y1) / 2, len = y1 - y0;
     box(x0 - 0.05, y0, x1 + 0.05, y1, zb, zb + 0.15, M.parapet, so);                                        // 걸레받이 턱
-    for (const x of [x0, x1]) box(x - 0.02, y0, x + 0.02, y1, zb + 0.15, zt, M.tglass, { ...so, shadow: false, collide: true });   // 유리벽
     const fx = (x, ya, yb, za, zc) => box(x - 0.05, ya, x + 0.05, yb, za, zc, M.steel || M.rail, so);
     const dy0 = ym - 0.9, dy1 = ym + 0.9;
+    for (const x of [x0, x1]) for (const [ya, yb] of [[y0, dy0 - 0.06], [dy1 + 0.06, y1]]) box(x - 0.02, ya, x + 0.02, yb, zb + 0.15, zt, M.tglass, { ...so, shadow: false, collide: true });   // 유리벽 (문 자리 비움)
+    for (const x of [x0, x1]) box(x - 0.02, dy0, x + 0.02, dy1, zb + 2.15, zt, M.tglass, { ...so, shadow: false });   // 문 위 유리
     for (const x of [x0, x1]) {
       for (const z of [zb + 0.15, zb + 0.9, zb + 2.15, zt - 0.08]) { if (z > zb + 0.2 && z < zb + 2.1) { fx(x, y0, dy0, z, z + 0.08); fx(x, dy1, y1, z, z + 0.08); } else fx(x, y0, y1, z, z + 0.08); }
       for (let y = y0; y <= y1 + 0.01; y += len / 7) fx(x, y - 0.05, y + 0.05, zb + 0.15, zt);
     }
     for (const [x, o] of [[x0, -1], [x1, 1]]) {   // 양쪽 면 가운데 양개문 (서쪽·동쪽 같은 모양)
-      fx(x, dy0 - 0.06, dy0 + 0.06, zb, zb + 2.15); fx(x, dy1 - 0.06, dy1 + 0.06, zb, zb + 2.15); fx(x, ym - 0.03, ym + 0.03, zb, zb + 2.15);   // 문틀
-      for (const y of [ym - 0.5, ym + 0.5]) box(x + o * 0.05 - 0.02, y - 0.02, x + o * 0.09 - 0.02 + 0.04 * (o < 0 ? 0 : 0), y + 0.02, zb + 0.8, zb + 1.3, M.steel || M.rail, so); }   // 손잡이
+      fx(x, dy0 - 0.06, dy0 + 0.06, zb, zb + 2.15); fx(x, dy1 - 0.06, dy1 + 0.06, zb, zb + 2.15);   // 문틀
+      // 여닫이 문짝 2장: 걷기에서 가까이 가면 바깥쪽으로 자동으로 열림
+      for (const [hy, dir] of [[dy0, -1], [dy1, 1]]) {   // hy = 경첩 위치, dir = 문짝이 뻗는 방향(도면 y)
+        const leaf = new THREE.Group(), w = 0.9 - 0.04, h = 2.15 - 0.05;
+        leaf.position.copy(V(x, hy, zb + 0.02));
+        const pane = new THREE.Mesh(new THREE.BoxGeometry(0.04, h, w), M.tglass); pane.position.set(0, h / 2, dir * w / 2); leaf.add(pane);
+        for (const [zz, hh, ww] of [[h / 2, h, 0.08], [0.06, 0.12, w], [h - 0.04, 0.08, w]]) {   // 문짝 테 (세로 2 + 위·아래)
+          if (ww === 0.08) for (const t of [0.04, w - 0.04]) { const st = new THREE.Mesh(new THREE.BoxGeometry(0.07, hh, 0.08), M.steel || M.rail); st.position.set(0, zz, dir * t); leaf.add(st); }
+          else { const st = new THREE.Mesh(new THREE.BoxGeometry(0.07, hh, ww), M.steel || M.rail); st.position.set(0, zz, dir * w / 2); leaf.add(st); }
+        }
+        for (const side of [-1, 1]) { const hd = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.5, 0.04), M.steel || M.rail); hd.position.set(side * 0.08, 1.05, dir * (w - 0.15)); leaf.add(hd); }   // 손잡이 (안·밖)
+        add(leaf, { ...so, shadow: false });
+        DOORS.push({ leaf, open: 0, ang: (dir < 0 ? -o : o) * Math.PI * 0.48, c: V(x, ym, zb) });
+      } }
     box(x0 - 0.1, y0, x1 + 0.1, y1, zt - 0.02, zt + 0.12, M.steel || M.rail, so);                           // 볼트 받침 테두리
     const g = new THREE.Group(); g.position.copy(V(TOWER.x, ym, zt + 0.1)); g.scale.set(1, 0.4, 1);         // 낮은 활 모양 볼트
     const vault = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 2.0, len, 24, 1, true, Math.PI / 2, Math.PI), M.tglass); vault.rotation.x = Math.PI / 2; g.add(vault);
@@ -1133,6 +1174,10 @@ function loop() {
     }
     camera.position.y = walkFloor + 1.6;
   } else orbit.update();
+  for (const d of DOORS) {   // 자동문: 걷는 사람이 2.5m 안에 오면 열고, 멀어지면 닫음
+    const near = walking && Math.hypot(camera.position.x - d.c.x, camera.position.z - d.c.z) < 2.5 && Math.abs(camera.position.y - 1.6 - d.c.y) < 1;
+    d.open = THREE.MathUtils.clamp(d.open + (near ? 1 : -1) * dt * 2.2, 0, 1); d.leaf.rotation.y = d.ang * d.open * d.open * (3 - 2 * d.open);
+  }
   renderer.render(scene, camera); labelRenderer.render(scene, camera);
   requestAnimationFrame(loop);
 }
