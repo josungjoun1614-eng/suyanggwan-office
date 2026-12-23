@@ -900,12 +900,7 @@ const TREES = (() => {
 
 /* ================= 예배석·강단 (2층) ================= */
 {
-  const pewG = new THREE.BoxGeometry(5.6, 0.9, 0.55);
-  const rows = []; for (let y = Y(4) + 8; y < Y(8) - 1; y += 1.05) rows.push(y);
-  const xs = [27.0, 33.2, 39.4, 47.0, 53.2, 59.4];   // 중앙 통로 2m, 블록 사이 통로 0.6m
-  const inst = new THREE.InstancedMesh(pewG, M.pew, rows.length * xs.length); let k = 0; const mtx = new THREE.Matrix4();
-  for (const y of rows) for (const x of xs) { mtx.makeTranslation(...V(x, y, LV.F2 + 0.45).toArray()); inst.setMatrixAt(k++, mtx); }
-  inst.castShadow = inst.receiveShadow = true; add(inst, { phase: 'fit', lv: 'F2', layer: 'seat' });
+  // 예배석(빨간 장의자)은 사용자 요청으로 없앰 — 강단만 남김
   box(X(4), Y(8) + 0.5, X(8), Y(9) - 0.3, LV.F2, LV.F2 + 1.0, M.stage, { phase: 'fit', lv: 'F2', layer: 'seat', collide: true });
   box(X(6) - 0.8, Y(8) + 3, X(6) + 0.8, Y(8) + 3.6, LV.F2 + 1, LV.F2 + 2.1, M.stage, { phase: 'fit', lv: 'F2', layer: 'seat' });
   label('강단', 43.2, Y(8) + 3, LV.F2 + 2.6, 'F2');
