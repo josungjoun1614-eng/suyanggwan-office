@@ -898,17 +898,25 @@ const TREES = (() => {
   polyline([[X(3) - 2.35, Y(3)], [0, Y(3)], [0, Y(1)], [X(11), Y(1)], [X(11), Y(3)], [X(9) + 2.35, Y(3)]], LV.F3, 0.9, 0.3, M.parapet, { phase: 'skin', lv: 'F3', collide: true });   // 드론 사진: 흰 파라펫
   label('4층 데크', 20, 11, LV.F3 + 1.5, 'F3', true); label('4층 데크', 62, 11, LV.F3 + 1.5, 'F3');
   // 본당 3층 발코니 (동·서·북 띠)
-  slab(rect(X(3), Y(3) + 6, X(3) + 3.6, Y(9)), LV.F3 - 0.3, 0.3, M.floor, o);
-  slab(rect(X(9) - 3.6, Y(3) + 6, X(9), Y(9)), LV.F3 - 0.3, 0.3, M.floor, o);
-  slab([[X(3), Y(9)], [X(9), Y(9)], [X(9), Y(10)], ...NORTH_ARC.slice().reverse(), [X(3), Y(10)]], LV.F3 - 0.3, 0.3, M.floor, o);
-  polyline([[X(3) + 3.6, Y(3) + 9.6], [X(3) + 3.6, Y(9)], [X(9) - 3.6, Y(9)], [X(9) - 3.6, Y(3) + 9.6]], LV.F3, railH, 0.06, M.glass, { phase: 'skin', lv: 'F3', collide: true });
+  // 4층(옛 3층) 평면도: 예배실 위층은 대부분 뚫려 있고, 벽을 따라 좁은 발코니(1.7m) + 남측 갤러리 + 북측 발코니만 있음
+  const BW = 1.7, YG = Y(4) + 5.4, YB = Y(10) - BW, LOFT = [[32.6, YB], [32.6, 64.6], [35, 62.8], [54.2, 62.8], [56.7, 64.6], [56.7, YB]];
+  const gl = { phase: 'skin', lv: 'F3', collide: true };
+  slab(rect(X(3), YG, X(3) + BW, YB), LV.F3 - 0.3, 0.3, M.floor, o);                       // 서측 발코니
+  slab(rect(X(9) - BW, YG, X(9), YB), LV.F3 - 0.3, 0.3, M.floor, o);                       // 동측 발코니
+  slab([[X(3), YB], [X(9), YB], [X(9), Y(10)], ...NORTH_ARC.slice().reverse(), [X(3), Y(10)]], LV.F3 - 0.3, 0.3, M.floor, o);   // 북쪽 벽 따라 통로
+  slab(LOFT, LV.F3 - 0.3, 0.3, M.floor, o);                                                // 북측 발코니 (돌출)
+  slab(rect(X(3), Y(4), X(9), YG), LV.F3 - 0.3, 0.3, M.floor, o);                          // 남측 갤러리 (3층 예배실 앞 실 위)
+  polyline([[X(3) + BW, YG], [X(3) + BW, YB], ...LOFT, [X(9) - BW, YB], [X(9) - BW, YG]], LV.F3, railH, 0.06, M.glass, gl);   // 유리 난간
+  polyline([[X(3) + BW, YG], [X(9) - BW, YG]], LV.F3, railH, 0.06, M.glass, gl);
   slab(rect(X(3), Y(3), X(9), Y(4)), LV.F3 - 0.3, 0.3, M.floor, o);
-  wall(X(3) + 7.2, Y(4), X(9) - 6, Y(4), LV.F3, 3.6, 0.25, M.conc, { ...o, collide: true });
-  label('4층 발코니 (서)', X(3) + 1.8, 36, LV.F3 + 2, 'F3'); label('4층 발코니 (동)', X(9) - 1.8, 36, LV.F3 + 2, 'F3'); label('4층 홀', 43.2, Y(10), LV.F3 + 2.5, 'F3');
-  // 발코니 좌석
-  const g = new THREE.BoxGeometry(2.4, 0.8, 0.5), ys = []; for (let y = Y(3) + 7.2; y < Y(9) - 1; y += 1.6) ys.push(y);
-  const inst = new THREE.InstancedMesh(g, M.pew, ys.length * 2); let k = 0; const mtx = new THREE.Matrix4();
-  for (const y of ys) for (const x of [X(3) + 1.6, X(9) - 1.6]) { mtx.makeRotationY(Math.PI / 2); mtx.setPosition(V(x, y, LV.F3 + 0.4)); inst.setMatrixAt(k++, mtx); }
+  wall(X(3) + 7.2, Y(4), 39.6, Y(4), LV.F3, 3.6, 0.25, M.conc, { ...o, collide: true }); wall(46.8, Y(4), X(9) - 6, Y(4), LV.F3, 3.6, 0.25, M.conc, { ...o, collide: true });   // 로비 → 갤러리 출입문 (가운데)
+  box(39.6, Y(4) - 0.12, 46.8, Y(4) + 0.12, LV.F3 + 2.4, LV.F3 + 3.6, M.conc, o);
+  label('4층 발코니 (서)', X(3) + 0.85, 42, LV.F3 + 2, 'F3'); label('4층 발코니 (동)', X(9) - 0.85, 42, LV.F3 + 2, 'F3');
+  label('남측 갤러리', 43.2, Y(4) + 2.7, LV.F3 + 2, 'F3'); label('북측 발코니', 44.6, 65.5, LV.F3 + 2, 'F3'); label('4층 로비', 43.2, (Y(3) + Y(4)) / 2, LV.F3 + 2.5, 'F3');
+  // 갤러리 좌석 (남측 갤러리, 강단을 향함)
+  const g = new THREE.BoxGeometry(4.4, 0.8, 0.5), ys = [Y(4) + 1.6, Y(4) + 2.7, Y(4) + 3.8], xs = [27.2, 32.2, 37.2, 49.2, 54.2, 59.2];
+  const inst = new THREE.InstancedMesh(g, M.pew, ys.length * xs.length); let k = 0; const mtx = new THREE.Matrix4();
+  for (const y of ys) for (const x of xs) { mtx.makeTranslation(...V(x, y, LV.F3 + 0.4).toArray()); inst.setMatrixAt(k++, mtx); }
   inst.castShadow = true; add(inst, { phase: 'fit', lv: 'F3', layer: 'seat' });
 }
 
