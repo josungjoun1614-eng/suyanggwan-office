@@ -891,7 +891,10 @@ const DOME = { cx: X(6), cy: 46.4, a: 20.3, b: 20.3, rise: 8.4, drum: 2.8 };   /
   label('돔 지붕 (지오데식 돔)', DOME.cx, DOME.cy, top + 2, 'R', true);
   // 돔 남측 원호 난간 (흰 기둥)
   { const R = (t, k) => [DOME.cx + (DOME.a + k) * Math.cos(t), DOME.cy + (DOME.b + k) * Math.sin(t)], pts = [];
-    for (let t = Math.PI * 1.05; t <= Math.PI * 1.95 + 1e-6; t += Math.PI * 0.9 / 40) pts.push(R(t, 3.2));
+    // 본당 지붕 안쪽(서쪽 X(3), 동쪽 X(9) 파라펫 안)에서만 세움 — 양 끝이 건물 밖으로 나가지 않게 파라펫에서 멈춤
+    const xmin = X(3) + 0.45, xmax = X(9) - 0.45, k = 3.2, tw = Math.acos((xmin - DOME.cx) / (DOME.a + k)), te = Math.acos((xmax - DOME.cx) / (DOME.a + k));
+    const t0 = 2 * Math.PI - tw, t1 = 2 * Math.PI - te;   // 남쪽 원호 (서쪽 끝 → 동쪽 끝)
+    for (let i = 0; i <= 40; i++) pts.push(R(t0 + (t1 - t0) * i / 40, k));
     polyline(pts, z0 + 0.95, 0.06, 0.06, M.parapet, { phase: 'skin', lv: 'R' });
     pts.forEach(([x, y]) => box(x - 0.05, y - 0.05, x + 0.05, y + 0.05, z0, z0 + 1.0, M.parapet, { phase: 'skin', lv: 'R', shadow: false })); }
   // 실외기 (돔 둘레에 흩어진 에어컨 실외기)
