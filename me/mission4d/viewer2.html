@@ -935,12 +935,12 @@ const TREES = (() => {
   [[28.0, '사무실'], [42.7, '회의실'], [52.75, '비서실'], [57.75, '담임목사실'], [63.4, '사실']].forEach(([x, n]) => label(n, x, YN2 + 4, LV.F2 + 3.2, 'F2'));
   for (const [a, b] of [[X(3), 31.2], [56.8, X(9)]]) wall(a, Y(3), b, Y(3), LV.F2, LV.F3 - LV.F2, 0.4, M.tie, { ...o, collide: true });   // 계단실(서·동) 안은 끊음 (코어 벽이 대신함). 두 계단실 사이(홀)는 사용자 요청으로 벽 없음
   hWallDoors(X(3) + 7.2, X(9) - 6, Y(3), LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { phase: 'f3', lv: 'F3', collide: true }, [[TOWER.x - 1.95, TOWER.x + 1.95, 'open', 3.3], [41.4, 45.0]], { glass: true, dh: 2.5 });   // 4층 데크 → 로비 유리 양개문 + 렉산 유리실 → 로비 개구부(벽 없음)   // 노출콘크리트 폼타이
-  wall(X(9) - 6, Y(3), X(9) - 6, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 남동 홈 서측 벽 (드론 사진)
-  wall(X(3) + 7.2, Y(3), X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true }); wall(X(3), Y(3) + 6, X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 남서 홈 벽
+  const o4 = { phase: 'f3', lv: 'F3', collide: true };
+  wall(X(9) - 6, Y(3), X(9) - 6, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, o4);   // 남동 홈 서측 벽 (드론 사진)
+  wall(X(3) + 7.2, Y(3), X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, o4); wall(X(3), Y(3) + 6, X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, o4);   // 남서 홈 벽
   slab(rect(X(3), Y(3), X(3) + 7.2, Y(3) + 6), LV.F3 - 0.28, 0.3, M.roofT, o);
   slab(rect(X(9) - 6, Y(3), X(9), Y(3) + 6), LV.F3 - 0.28, 0.3, M.roofT, o);
-  polyline([[X(3), Y(10)], ...NORTH_ARC, [X(9), Y(10)]], LV.F2, LV.F3 - LV.F2, 0.45, M.tie, { ...o, collide: true });   // 3층 부분
-  polyline([[X(3), Y(10)], ...NORTH_ARC, [X(9), Y(10)]], LV.F3, HALL_TOP - LV.F3, 0.45, M.tie, { phase: 'f3', lv: 'F3', collide: true });   // 4층 부분 (4층만 볼 때도 연단 뒤 벽이 보이게)
+  polyline([[X(3), Y(10)], ...NORTH_ARC, [X(9), Y(10)]], LV.F2, HALL_TOP - LV.F2, 0.45, M.tie, { ...o, collide: true });
   // E-17: 예배실은 Y4 부터 (앞쪽 실 줄 없음). 방풍실(서)·홀·방풍실(동) → 예배실 출입문 3곳
   hWallDoors(X(3), X(9), Y(4), LV.F2, 4.2, 0.25, M.conc, { ...o, collide: true }, [[26.0, 27.8], [41.4, 45.0], [59.4, 61.2]], { dh: 2.6 });   // 3층: 홀 → 3층 홀 양문(가운데 3.6m) + 방풍실 쪽 양문 2곳
   label('3층 홀', 43.2, 38, LV.F2 + 3.5, 'F2', true);
@@ -1070,13 +1070,10 @@ const DOME = { cx: X(6), cy: 46.4, a: 20.3, b: 20.3, rise: 8.4, drum: 2.8 };   /
         box(x0 - 0.06, WY - 0.3, x1 + 0.06, WY - 0.22, Z + 0.94, Z + 1.0, M.frame, wf); box(x0 - 0.06, WY - 0.3, x1 + 0.06, WY - 0.22, Z + 2.7, Z + 2.76, M.frame, wf);
         box(x0, WY - 0.3, x1, WY - 0.24, Z + 1.95, Z + 2.01, M.frame, wf); for (const x of [x0, (x0 + x1) / 2, x1]) box(x - 0.03, WY - 0.3, x + 0.03, WY - 0.24, Z + 1.0, Z + 2.7, M.frame, wf); }
       label('옥외계단 (4층→지붕 옥상)', X0 + 3.6, WY - 1.5, ZT + 2, 'R', true); }
-    { const x0 = X(9) - 6.2, x1 = X(9) + 0.3, y0 = Y(3) + 6, y1 = Y(3) + 9.6, zt = HALL_TOP + 1.5, to = { phase: 'f3', lv: 'R', layer: 'core' };
+    { const x0 = X(9) - 6.2, x1 = X(9) + 0.3, y0 = Y(3) + 6, y1 = Y(3) + 6.4, zt = HALL_TOP + 1.5, to =   /* 항공사진: 따로 솟은 블록 없이 옥상 파라펫과 한 줄인 벽 (창 2개) */ { phase: 'f3', lv: 'F3', layer: 'core' }, so = { phase: 'skin', lv: 'F3', layer: 'core' };   // 4층만 볼 때도 보이게 (4층 바닥부터 서는 홈 뒤 블록)
       box(x0, y0, x1, y1, LV.F3, zt, M.tie, { ...to, collide: true });
       for (const [a, b] of [[LV.F3 + 0.25, LV.F3 + 0.5], [zt - 0.55, zt - 0.3]]) { box(x0 - 0.03, y0 - 0.03, x1 + 0.03, y0, a, b, M.band, so); box(x1, y0 - 0.03, x1 + 0.03, y1, a, b, M.band, so); }
       box(x0 - 0.08, y0 - 0.08, x1 + 0.08, y1, zt - 0.02, zt + 0.1, M.parapet, so);                                   // 코핑
-      for (let x = x0 + 0.2; x <= x1 - 0.1; x += 1.6) box(x - 0.025, y0 + 0.12, x + 0.025, y0 + 0.17, zt + 0.1, zt + 0.45, M.steel || M.rail, so);   // 코핑 위 낮은 스테인리스 손잡이 (사진 9)
-      box(x0 + 0.2, y0 + 0.1, x1 - 0.2, y0 + 0.19, zt + 0.41, zt + 0.49, M.steel || M.rail, so);
-      box(x0 + 0.1, y0 + 0.1, x0 + 0.19, y1, zt + 0.41, zt + 0.49, M.steel || M.rail, so);
       // 사진 '3층지봉옥상9': 홈 북쪽 벽에 청록 창 2개(위 통창 + 아래 미서기), 서쪽 벽에 짙은 창 1개
       const win3 = (u0, u1, z0, z1, glass, alongX, c) => { const fr = (a0, a1, b0, b1) => alongX ? box(a0, c - 0.08, a1, c - 0.02, b0, b1, M.frame, so) : box(c + 0.02, a0, c + 0.08, a1, b0, b1, M.frame, so);
         if (alongX) box(u0, c - 0.05, u1, c - 0.02, z0, z1, glass, so); else box(c + 0.02, u0, c + 0.05, u1, z0, z1, glass, so);
