@@ -1172,7 +1172,7 @@ const plc = new PointerLockControls(camera, document.body);
 let walking = false, walkFloor = 0;
 const keys = {};
 addEventListener('keydown', e => keys[e.code] = true); addEventListener('keyup', e => keys[e.code] = false);
-const START = { B1: [43, -12], F1: [43, 10], F2: [43.2, 23.6], F3: [20, 11] };
+const START = { B1: [43, -12], F1: [40, 11], F2: [43.2, 23.6], F3: [20, 11] };
 document.querySelectorAll('[data-walk]').forEach(b => b.onclick = () => {
   const lv = b.dataset.walk; walking = true; walkFloor = LV[lv]; orbit.enabled = false;
   const [x, y] = START[lv]; camera.position.copy(V(x, y, walkFloor + 1.6)); camera.lookAt(V(x, y + 20, walkFloor + 1.6));
