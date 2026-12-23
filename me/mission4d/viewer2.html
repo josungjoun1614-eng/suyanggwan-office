@@ -222,7 +222,7 @@ function swingDoor(xa, ya, xb, yb, z, o = {}, { glass = false, h = 2.15 } = {}) 
 // 가로벽(y 고정)에 문 자리(gaps [[x0,x1]...])를 내고 문틀 위 벽 + 문짝
 function hWallDoors(xa, xb, y, z, h, t, mat, o, gaps, { glass = false, dh = 2.2 } = {}) {
   let a = xa;
-  for (const [g0, g1] of [...gaps].sort((p, q) => p[0] - q[0])) { if (g0 > a + 0.05) wall(a, y, g0, y, z, h, t, mat, o); if (h > dh + 0.05) box(g0, y - t / 2, g1, y + t / 2, z + dh, z + h, mat, { ...o, collide: false }); swingDoor(g0, y, g1, y, z, { phase: o.phase, lv: o.lv }, { glass, h: dh - 0.05 }); a = g1; }
+  for (const [g0, g1, kind, gh = dh] of [...gaps].sort((p, q) => p[0] - q[0])) { if (g0 > a + 0.05) wall(a, y, g0, y, z, h, t, mat, o); if (h > gh + 0.05) box(g0, y - t / 2, g1, y + t / 2, z + gh, z + h, mat, { ...o, collide: false }); if (kind !== 'open') swingDoor(g0, y, g1, y, z, { phase: o.phase, lv: o.lv }, { glass, h: gh - 0.05 }); a = g1; }
   if (xb > a + 0.05) wall(a, y, xb, y, z, h, t, mat, o);
 }          // 자동문 (걷기에서 가까이 가면 열림)      // Box3 (걷기 충돌)
 
@@ -882,7 +882,7 @@ const TREES = (() => {
   wall(X(3), YN2, X(9), YN2, LV.F2, 3.6, 0.25, M.conc, { ...o, collide: true });
   for (const x of [33.9, 51.9, 56.1, 62]) wall(x, YN2, x, Y(10) + 2.8, LV.F2, 3.6, 0.2, M.paint, { ...o, collide: true });
   [[27.8, '실'], [43, '실'], [54, '계단'], [59, '실'], [63.4, '실']].forEach(([x, n]) => label(n, x, YN2 + 4, LV.F2 + 3.2, 'F2'));
-  wall(X(3), Y(3), X(9), Y(3), LV.F2, LV.F3 - LV.F2, 0.4, M.tie, { ...o, collide: true }); hWallDoors(X(3) + 7.2, X(9) - 6, Y(3), LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { phase: 'f3', lv: 'F3', collide: true }, [[41.4, 45.0]], { glass: true, dh: 2.5 });   // 4층 데크 → 로비 유리 양개문   // 노출콘크리트 폼타이
+  wall(X(3), Y(3), X(9), Y(3), LV.F2, LV.F3 - LV.F2, 0.4, M.tie, { ...o, collide: true }); hWallDoors(X(3) + 7.2, X(9) - 6, Y(3), LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { phase: 'f3', lv: 'F3', collide: true }, [[TOWER.x - 1.95, TOWER.x + 1.95, 'open', 3.3], [41.4, 45.0]], { glass: true, dh: 2.5 });   // 4층 데크 → 로비 유리 양개문 + 렉산 유리실 → 로비 개구부(벽 없음)   // 노출콘크리트 폼타이
   wall(X(9) - 6, Y(3), X(9) - 6, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 남동 홈 서측 벽 (드론 사진)
   wall(X(3) + 7.2, Y(3), X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true }); wall(X(3), Y(3) + 6, X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 남서 홈 벽
   slab(rect(X(3), Y(3), X(3) + 7.2, Y(3) + 6), LV.F3 - 0.28, 0.3, M.roofT, o);
@@ -1001,7 +1001,7 @@ const DOME = { cx: X(6), cy: 46.4, a: 20.3, b: 20.3, rise: 8.4, drum: 2.8 };   /
         box(Math.min(x, x + s * 0.05), s > 0 ? Y(3) + 9.6 : Y(3) + 6, Math.max(x, x + s * 0.05), YN, HALL_TOP + 0.1, HALL_TOP + 0.35, M.band, st);
         for (let y = s > 0 ? Y(3) + 12 : Y(3) + 10; y < YN; y += 10) seg([x + s * 0.12, y, Z], [x + s * 0.12, y, HALL_TOP + 0.6], 0.06, M.steel); }
       for (const [a, b] of [[Z + 0.25, Z + 0.45], [HALL_TOP + 0.1, HALL_TOP + 0.35]]) { box(X(9) - 5.8, Y(3), X(9) - 5.75, Y(3) + 6, a, b, M.band, st); box(X(3) + 6.95, Y(3), X(3) + 7.0, Y(3) + 6, a, b, M.band, st); box(X(3), Y(3) + 5.75, X(3) + 7.2, Y(3) + 5.8, a, b, M.band, st); }   // 남동 홈 서측 벽 분홍 띠
-      box(X(3) + 7.2, Y(3) - 0.27, X(9) - 6, Y(3) - 0.22, HALL_TOP + 0.1, HALL_TOP + 0.35, M.band, st); box(X(3) + 7.2, Y(3) - 0.27, X(9) - 6, Y(3) - 0.22, Z + 0.25, Z + 0.45, M.band, st);   // 본당 남측 벽 분홍 띠
+      box(X(3) + 7.2, Y(3) - 0.27, X(9) - 6, Y(3) - 0.22, HALL_TOP + 0.1, HALL_TOP + 0.35, M.band, st); for (const [a, b] of [[X(3) + 7.2, TOWER.x - 1.95], [TOWER.x + 1.95, 41.4], [45.0, X(9) - 6]]) box(a, Y(3) - 0.27, b, Y(3) - 0.22, Z + 0.25, Z + 0.45, M.band, st);   // 본당 남측 벽 분홍 띠 (개구부·문에서 끊김)
       label('사이드 골목 (서)', X(3) - 1.1, 34, Z + 2.2, 'F3', true); label('사이드 골목 (동)', X(9) + 1.1, 34, Z + 2.2, 'F3', true);
       // 옥외 철골계단: 남서 모서리 홈 안, 북쪽 벽을 따라 3구간 꺾음 (사진 '3층지봉옥상10': 아래 → 동쪽 참 → 서쪽 넓은 참(원기둥) → 동쪽 꼭대기 참 → 본당 지붕)
       const so2 = { phase: 'skin', lv: 'R', layer: 'core' }, X0 = X(3), WY = Y(3) + 6, ZT = HALL_TOP + 0.6, H = (ZT - Z) / 3;
