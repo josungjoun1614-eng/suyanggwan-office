@@ -851,11 +851,23 @@ const TREES = (() => {
 /* ================= 코어 (계단실·화장실, B1~3F) ================= */
 {
   const o = { phase: 'f1', lv: 'F1', layer: 'core', collide: true };
-  const core = (x0, y0, x1, y1, name, top, bot = LV.B1) => { box(x0, y0, x1, y1, bot, top, M.core, o); label(name, (x0 + x1) / 2, (y0 + y1) / 2, top + 0.8, 'F1'); };
-  core(31.2, 15.4, 37.0, 22.2, '계단실 (서)', LV.F3);   // 1~4층 평면도: 서쪽 계단은 EV탑 바로 서쪽 (X4+2.4 ~ X5+1.0)
-  core(51.0, 15.4, 56.8, 22.2, '계단실 (동)', LV.F3);
-  core(24.6, 15.4, 30.4, 18.6, '화장실 (서)', LV.F3, LV.F1);   // 2~4층만 (1층 평면도: 이 자리는 창고)
-  core(57.6, 15.4, 63.2, 18.6, '화장실 (동)', LV.F3);
+  // 코어: 속이 빈 벽 4면 + 층마다 바닥. door=[x0,x1] 이면 2·3층 복도 문 자리에 남벽을 뚫어 안으로 들어갈 수 있게 함
+  const core = (x0, y0, x1, y1, name, top, bot = LV.B1, door) => {
+    const t = 0.2, nc = { ...o, collide: false };
+    box(x0, y0, x0 + t, y1, bot, top, M.core, o); box(x1 - t, y0, x1, y1, bot, top, M.core, o); box(x0, y1 - t, x1, y1, bot, top, M.core, o);
+    if (!door) box(x0, y0, x1, y0 + t, bot, top, M.core, o);
+    else {
+      const [g0, g1] = door; box(x0, y0, g0, y0 + t, bot, top, M.core, o); box(g1, y0, x1, y0 + t, bot, top, M.core, o);
+      let z = bot; for (const zf of [LV.F1, LV.F2]) { if (zf > z) box(g0, y0, g1, y0 + t, z, zf, M.core, o); z = zf + 2.3; } box(g0, y0, g1, y0 + t, z, top, M.core, o);
+    }
+    for (const zf of [LV.B1, LV.F1, LV.F2]) if (zf >= bot && zf < top) box(x0 + t, y0 + t, x1 - t, y1 - t, zf - 0.25, zf, M.floor, nc);
+    box(x0, y0, x1, y1, top - 0.25, top, M.core, nc);
+    label(name, (x0 + x1) / 2, (y0 + y1) / 2, top + 0.8, 'F1');
+  };
+  core(31.2, 15.4, 37.0, 22.2, '계단실 (서)', LV.F3, LV.B1, [33.4, 34.8]);   // 1~4층 평면도: 서쪽 계단은 EV탑 바로 서쪽 (X4+2.4 ~ X5+1.0)
+  core(51.0, 15.4, 56.8, 22.2, '계단실 (동)', LV.F3, LV.B1, [53.2, 54.6]);
+  core(24.6, 15.4, 30.4, 18.6, '화장실 (서)', LV.F3, LV.F1, [27.0, 28.2]);   // 2~4층만 (1층 평면도: 이 자리는 창고)
+  core(57.6, 15.4, 63.2, 18.6, '화장실 (동)', LV.F3, LV.B1, [59.8, 61.0]);
 }
 
 /* ================= 2층 ================= */
@@ -882,7 +894,8 @@ const TREES = (() => {
   wall(X(3), YN2, X(9), YN2, LV.F2, 3.6, 0.25, M.conc, { ...o, collide: true });
   for (const x of [33.9, 51.9, 56.1, 62]) wall(x, YN2, x, Y(10) + 2.8, LV.F2, 3.6, 0.2, M.paint, { ...o, collide: true });
   [[27.8, '실'], [43, '실'], [54, '계단'], [59, '실'], [63.4, '실']].forEach(([x, n]) => label(n, x, YN2 + 4, LV.F2 + 3.2, 'F2'));
-  wall(X(3), Y(3), X(9), Y(3), LV.F2, LV.F3 - LV.F2, 0.4, M.tie, { ...o, collide: true }); hWallDoors(X(3) + 7.2, X(9) - 6, Y(3), LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { phase: 'f3', lv: 'F3', collide: true }, [[TOWER.x - 1.95, TOWER.x + 1.95, 'open', 3.3], [41.4, 45.0]], { glass: true, dh: 2.5 });   // 4층 데크 → 로비 유리 양개문 + 렉산 유리실 → 로비 개구부(벽 없음)   // 노출콘크리트 폼타이
+  for (const [a, b] of [[X(3), 31.2], [37.0, 51.0], [56.8, X(9)]]) wall(a, Y(3), b, Y(3), LV.F2, LV.F3 - LV.F2, 0.4, M.tie, { ...o, collide: true });   // 계단실(서·동) 안은 끊음 (코어 벽이 대신함)
+  hWallDoors(X(3) + 7.2, X(9) - 6, Y(3), LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { phase: 'f3', lv: 'F3', collide: true }, [[TOWER.x - 1.95, TOWER.x + 1.95, 'open', 3.3], [41.4, 45.0]], { glass: true, dh: 2.5 });   // 4층 데크 → 로비 유리 양개문 + 렉산 유리실 → 로비 개구부(벽 없음)   // 노출콘크리트 폼타이
   wall(X(9) - 6, Y(3), X(9) - 6, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 남동 홈 서측 벽 (드론 사진)
   wall(X(3) + 7.2, Y(3), X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true }); wall(X(3), Y(3) + 6, X(3) + 7.2, Y(3) + 6, LV.F3, HALL_TOP - LV.F3, 0.4, M.tie, { ...o, collide: true });   // 남서 홈 벽
   slab(rect(X(3), Y(3), X(3) + 7.2, Y(3) + 6), LV.F3 - 0.28, 0.3, M.roofT, o);
