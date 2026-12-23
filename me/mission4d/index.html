@@ -46,6 +46,10 @@
   section{scroll-margin-top:64px;padding:76px 0;border-top:1px solid var(--line)}
   section:nth-of-type(even){background:var(--bg2)}
   .sh{margin-bottom:34px}
+  /* 성락원 (돔 예배당) 4D */
+  #dome .wrap{display:grid;grid-template-columns:1.25fr 1fr;gap:44px;align-items:center}
+  #dome .lead{margin-bottom:24px}
+  @media(max-width:900px){#dome .wrap{grid-template-columns:1fr}}
   .sh h2{font-size:30px;margin:8px 0 8px;letter-spacing:-.01em}
   .sh p{color:var(--mut);margin:0;max-width:720px}
   .grid{display:grid;gap:16px}
@@ -100,7 +104,7 @@
 
 <nav><div class="wrap">
   <a class="logo" href="#"><small>4D VIRTUAL SITE</small><b>크리스찬 선교센터</b></a>
-  <div class="menu"><a href="#about">사업 개요</a><a href="#floors">층별 구성</a><a href="#features">주요 기능</a><a href="#schedule">4D 공정</a><a href="#guide">사용 방법</a><a href="#history">작업 내역</a></div>
+  <div class="menu"><a href="#dome">성락원 (돔 예배당)</a><a href="#about">사업 개요</a><a href="#floors">층별 구성</a><a href="#features">주요 기능</a><a href="#schedule">4D 공정</a><a href="#guide">사용 방법</a><a href="#history">작업 내역</a></div>
   <a class="btn pri" href="viewer.html">가상공간 들어가기 →</a>
 </div></nav>
 
@@ -125,6 +129,27 @@
     <a class="btn pri open" href="viewer.html">전체 화면 ↗</a>
   </div>
 </div></header>
+
+<section id="dome"><div class="wrap">
+  <div class="preview">
+    <iframe src="viewer2.html?embed&amp;v=1" title="성락원 (돔 예배당) 4D 가상공간 미리보기" loading="lazy"></iframe>
+    <div class="tag"><i></i>실시간 3D 미리보기</div>
+    <a class="btn pri open" href="viewer2.html">전체 화면 ↗</a>
+  </div>
+  <div>
+    <div class="eyebrow">SECOND BUILDING · DOME CHAPEL</div>
+    <h2 style="font-size:34px;line-height:1.25;margin:12px 0 14px;letter-spacing:-.01em">성락원 <span style="color:var(--acc2)">(돔 예배당)</span><br>4D 가상공간</h2>
+    <p class="lead">평면도와 정면·드론 사진, 현장 사진을 바탕으로 지오데식 돔 예배당을 3D로 재현했습니다. 공정 타임라인을 재생해 지하부터 돔 지붕까지 지어지는 과정을 보고, 층별 보기와 1인칭 걷기로 외관과 대예배실을 둘러볼 수 있습니다.</p>
+    <div class="cta">
+      <a class="btn pri" href="viewer2.html">▶ 성락원 가상공간 들어가기</a>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>지오데식 돔</b><span>지름 약 40 m · 스페이스 프레임</span></div>
+      <div class="stat"><b>B1 ~ 3F</b><span>반지하 + 지상 3개층 · 옥상</span></div>
+      <div class="stat"><b>사진 기반</b><span>드론·현장 사진으로 보정</span></div>
+    </div>
+  </div>
+</div></section>
 
 <section id="about"><div class="wrap">
   <div class="sh"><div class="eyebrow">OVERVIEW</div><h2>사업 개요</h2>
