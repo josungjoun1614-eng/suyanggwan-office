@@ -533,6 +533,7 @@
   }
   function adminInfo() {
     var old = document.getElementById("ghRow"); if (old) { old.previousElementSibling.remove(); old.remove(); }
+    return; // GitHub 행은 표시하지 않음 (요청에 따라 숨김)
     var toks = adminTokens(); if (!toks.length || !CF.url || !window.fetch) return;
     (function next(i) {
       if (i >= toks.length) return;
