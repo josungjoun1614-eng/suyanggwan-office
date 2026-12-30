@@ -64,7 +64,7 @@ window.SITE = {
   // 주의: 여기 올린 파일은 누구나 내려받을 수 있습니다.
   library: [],
 
-  // 연락처 (비워 두면 표시되지 않음)
+  // 연락처 (비워 두면 표시되지 않음) — 전화번호는 숨김
   email: "joun1614@naver.com",
   phone: ""
   // GitHub 주소는 관리자만 보도록 Supabase 표 me_admin_info에 있습니다 (여기 적으면 누구나 보게 됩니다)
