@@ -967,6 +967,17 @@ const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); r
 const dday = d => d ? Math.round((new Date(d) - new Date(today())) / 864e5) : null;
 const ddayPill = d => { const n = dday(d); if (n === null) return ''; return n < 0 ? `<span class="pill bad">${-n}일 지남</span>` : n <= 30 ? `<span class="pill bad">D-${n}</span>` : n <= 60 ? `<span class="pill acc">D-${n}</span>` : `<span class="pill ok">D-${n}</span>`; };
 const fileKind = f => { const n = (f.name || f.path || '').toLowerCase(), t = f.type || ''; return /^image\//.test(t) || /\.(jpe?g|png|gif|webp|bmp|heic)$/.test(n) ? 'img' : t === 'application/pdf' || /\.pdf$/.test(n) ? 'pdf' : 'etc'; };
+const DOC_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', heic: 'image/heic', xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', hwp: 'application/x-hwp' };
+// 파일 하나를 서류 저장소에 올린다. 브라우저가 붙이는 파일 종류(MIME)가 제각각이라 확장자로 정하고, 모르는 종류는 일반 파일로 올린다.
+const docUpload = async (f, site) => {
+  if (f.size > 20 * 1024 * 1024) throw new Error('20MB가 넘습니다');
+  if (!f.size) throw new Error('빈 파일입니다');
+  const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+  const path = `${site}/${uid()}.${ext}`, ct = DOC_MIME[ext] || 'application/octet-stream';
+  const { error } = await sb.storage.from(DOCS_BUCKET).upload(path, f, { contentType: ct, upsert: false });
+  if (error) throw error;
+  return { path, name: f.name, type: ct, at: new Date().toISOString() };
+};
 const docUrl = async path => { const { data, error } = await sb.storage.from(DOCS_BUCKET).createSignedUrl(path, 600); if (error) throw error; return data.signedUrl; };
 let DCAT = '전체';
 routes.docs = async () => {
@@ -1017,24 +1028,26 @@ routes['doc-edit'] = async id => {
   M().innerHTML = `<div class="head"><h2>${d0 ? '서류 수정·갱신' : '서류 등록'}</h2><div class="ctrls"><a class="btn ghost" href="${d0 ? '#doc/' + d0.id : '#docs'}">취소</a><button class="pri" id="save">저장</button></div></div>
   <div class="form" id="basic">${F.map(f => fieldHTML(f, d[f.k])).join('')}</div>
   <section class="sec"><h3>첨부 서류 <span class="note">PDF·사진·한글·엑셀·워드, 파일당 20MB까지 · 해당 수양관 로그인 사용자만 열람</span></h3><div id="files"></div>
-  <label class="drop" style="margin-top:10px"><b>파일 올리기</b><span>자격증 사본, 교육 이수증, 점검 결과서, 소방계획서 등</span><input id="fin" type="file" accept=".pdf,.hwp,.hwpx,.xlsx,.docx,image/*" multiple hidden></label></section>
+  <label class="drop" style="margin-top:10px"><b>파일 올리기</b><span>자격증 사본, 교육 이수증, 점검 결과서, 소방계획서 등</span><input id="fin" type="file" accept=".pdf,.hwp,.hwpx,.xlsx,.xls,.docx,.doc,.pptx,.ppt,.zip,image/*" multiple hidden></label><div id="upmsg" aria-live="polite"></div></section>
   <p class="note">갱신할 때는 새 취득·시행일과 만료일로 바꾸고 새 서류를 올리세요. 예전 파일은 남겨 두거나 빼기로 지울 수 있습니다.</p>`;
   const drawFiles = () => $('#files').innerHTML = d.files.length ? `<ul class="list">${d.files.map((f, i) => `<li><span>${/^image\//.test(f.type || '') ? '🖼️' : '📄'} ${esc(f.name)}</span><button type="button" class="ghost" data-rm="${i}">빼기</button></li>`).join('')}</ul>` : '<p class="note">첨부된 파일이 없습니다.</p>';
   drawFiles();
   $('#files').onclick = e => { const b = e.target.closest('[data-rm]'); if (!b) return; removed.push(...d.files.splice(+b.dataset.rm, 1)); drawFiles(); };
+  let busy = 0; const upErr = [];
+  const upState = () => { $('#upmsg').innerHTML = (busy ? `<p class="note">⏳ 파일 ${busy}개 올리는 중… 끝날 때까지 기다려 주세요.</p>` : '') + (upErr.length ? `<p class="pill bad" style="display:block;white-space:normal;margin-top:6px">올리지 못한 파일: ${upErr.map(esc).join(' · ')}</p>` : ''); $('#save').disabled = !!busy; };
   $('#fin').onchange = async e => {
-    for (const f of e.target.files) {
-      if (f.size > 20 * 1024 * 1024) { toast(f.name + ': 20MB가 넘습니다.'); continue; }
-      const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '');
-      const path = `${SITE}/${uid()}.${ext}`;
-      toast(f.name + ' 올리는 중…');
-      const { error } = await sb.storage.from(DOCS_BUCKET).upload(path, f, { contentType: f.type || 'application/octet-stream', upsert: false });
-      if (error) { toast(f.name + ' 올리지 못했습니다: ' + error.message); continue; }
-      d.files.push({ path, name: f.name, type: f.type || '', at: new Date().toISOString() }); drawFiles();
+    const list = [...e.target.files]; e.target.value = ''; upErr.length = 0; busy += list.length; upState();
+    let ok = 0;
+    for (const f of list) {
+      try { d.files.push(await docUpload(f, d0?.site_id || SITE)); ok++; drawFiles(); }
+      catch (x) { upErr.push(f.name + ' (' + (x.message || x) + ')'); }
+      busy--; upState();
     }
-    e.target.value = ''; toast('파일을 올렸습니다. 저장을 눌러 주세요.');
+    if (ok) toast(`파일 ${ok}개를 올렸습니다. 저장을 눌러야 서류에 붙습니다.`);
+    if (upErr.length) toast('일부 파일을 올리지 못했습니다. 아래 빨간 글씨를 확인하세요.');
   };
   $('#save').onclick = async () => {
+    if (busy) return toast('파일을 올리는 중입니다. 끝난 뒤 저장하세요.');
     const v = readForm($('#basic'), F); if (!v.title) return toast('서류명을 입력하세요.');
     v.form = Object.keys(FORMS).find(k => FORMS[k].name === v.form) || null;
     const body = { ...v, files: d.files, updated_at: new Date().toISOString() };
@@ -1264,10 +1277,10 @@ routes['docrec-edit'] = async arg => {
   <div class="scroll"><table class="stack"><thead><tr><th>점검항목</th><th>내용</th><th>결과</th><th>조치 내용</th></tr></thead><tbody>${fm.items.map(([g, c, m], i) => `<tr><td>${i && fm.items[i - 1][0] === g ? '' : `<b>${esc(g)}</b>`}</td><td>${esc(c)}${m ? ` <small class="note">(${esc(m)})</small>` : ''}</td><td><select data-ri="${i}" style="min-width:96px"><option value=""></option>${fm.results.map(o => `<option${res[i]?.r === o ? ' selected' : ''}>${o}</option>`).join('')}</select></td><td><input data-fi="${i}" value="${esc(res[i]?.fix || '')}" placeholder="불량·보완 시 조치"></td></tr>`).join('')}</tbody></table></div></section>
   ${fm.report ? `<section class="sec"><h3>${esc(fm.reportTitle || '불량사항 개선보고')}</h3><div class="form" id="rp">${fm.report.map(([k, l]) => fieldHTML({ k: 'r_' + k, label: l }, rp[k])).join('')}</div></section>` : ''}
   <div class="form">${fieldHTML({ k: 'note', label: fm.noteLabel || '기타사항', type: 'textarea', wide: 1 }, r?.note)}</div>
-  <section class="sec"><h3>원본 첨부 <span class="note">서명한 서식 스캔·사진·한글 파일 등</span></h3><div id="rf"></div><label class="drop" style="margin-top:8px"><b>파일 올리기</b><span>PDF·한글·사진</span><input id="rfin" type="file" accept=".pdf,.hwp,.hwpx,image/*" multiple hidden></label></section>`;
+  <section class="sec"><h3>원본 첨부 <span class="note">서명한 서식 스캔·사진·한글 파일 등</span></h3><div id="rf"></div><label class="drop" style="margin-top:8px"><b>파일 올리기</b><span>PDF·한글·사진</span><input id="rfin" type="file" accept=".pdf,.hwp,.hwpx,.xlsx,.xls,.docx,.doc,image/*" multiple hidden></label></section>`;
   const drawF = () => $('#rf').innerHTML = files.length ? `<ul class="list">${files.map((f, i) => `<li><span>📄 ${esc(f.name)}</span><button type="button" class="ghost" data-rm="${i}">빼기</button></li>`).join('')}</ul>` : '<p class="note">첨부 없음</p>';
   drawF(); $('#rf').onclick = e => { const b = e.target.closest('[data-rm]'); if (b) { files.splice(+b.dataset.rm, 1); drawF(); } };
-  $('#rfin').onchange = async e => { for (const f of e.target.files) { if (f.size > 20 * 1024 * 1024) { toast(f.name + ': 20MB 초과'); continue; } const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, ''); const path = `${d.site_id}/${uid()}.${ext}`; const { error } = await sb.storage.from(DOCS_BUCKET).upload(path, f, { contentType: f.type || 'application/octet-stream' }); if (error) { toast('올리지 못했습니다: ' + error.message); continue; } files.push({ path, name: f.name, type: f.type || '' }); drawF(); } e.target.value = ''; };
+  $('#rfin').onchange = async e => { const list = [...e.target.files]; e.target.value = ''; for (const f of list) { try { files.push(await docUpload(f, d.site_id)); drawF(); toast(f.name + ' 올림'); } catch (x) { toast(f.name + ' 올리지 못했습니다: ' + (x.message || x)); } } };
   M().addEventListener('change', e => { const i = e.target.dataset.ri; if (i !== undefined) (res[i] ||= {}).r = e.target.value; });
   M().addEventListener('input', e => { const i = e.target.dataset.fi; if (i !== undefined) (res[i] ||= {}).fix = e.target.value; });
   $('#allok').onclick = () => { M().querySelectorAll('[data-ri]').forEach(s => { if (!s.value) { s.value = fm.results[0]; (res[s.dataset.ri] ||= {}).r = fm.results[0]; } }); };
