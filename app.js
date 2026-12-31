@@ -974,7 +974,10 @@ const docUpload = async (f, site) => {
   if (!f.size) throw new Error('빈 파일입니다');
   const ext = (f.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
   const path = `${site}/${uid()}.${ext}`, ct = DOC_MIME[ext] || 'application/octet-stream';
-  const { error } = await sb.storage.from(DOCS_BUCKET).upload(path, f, { contentType: ct, upsert: false });
+  // 한컴 오피스가 깔린 PC는 PDF를 application/haansoftpdf 로 붙여 저장소가 거부한다.
+  // 라이브러리가 파일 자체의 종류를 그대로 보내므로, 같은 내용을 올바른 종류로 다시 감싸서 올린다.
+  const body = new Blob([f], { type: ct });
+  const { error } = await sb.storage.from(DOCS_BUCKET).upload(path, body, { contentType: ct, upsert: false });
   if (error) throw error;
   return { path, name: f.name, type: ct, at: new Date().toISOString() };
 };
